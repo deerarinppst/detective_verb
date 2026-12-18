@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DETECTIVE ACADEMY - สำนักงานนักสืบไขคดีภาษาไทย</title>
+    <!-- Google Font: Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        detective: {
+                            navy: '#14213D',
+                            navyLight: '#1E325C',
+                            cream: '#FDF8EE',
+                            paper: '#FFFDF9',
+                            gold: '#FCA311',
+                            goldDark: '#D98200',
+                            brown: '#5C3A21',
+                            brownLight: '#8D5B3C',
+                            teal: '#2A9D8F',
+                            crimson: '#E63946'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ล็อกหน้าจอหลักไม่ให้มี Scrollbar ตามข้อกำหนด SPA พอดีหน้าจอ */
+        html, body {
+            font-family: 'Sarabun', sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #14213D;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* พื้นหลังลายตารางนักสืบและกระดาษแฟ้ม */
+        .bg-corkboard {
+            background-color: #D4A373;
+            background-image: radial-gradient(#BC8A5F 1.2px, transparent 1.2px);
+            background-size: 18px 18px;
+        }
+
+        .bg-paper-grid {
+            background-color: #FDF8EE;
+            background-image: linear-gradient(#E5DEC9 1px, transparent 1px), linear-gradient(90deg, #E5DEC9 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Animations */
+        @keyframes floatChar {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatChar 3s ease-in-out infinite;
+        }
+
+        @keyframes stampPop {
+            0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+            60% { transform: scale(0.95) rotate(-10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+        }
+        .animate-stamp {
+            animation: stampPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes folderOpen {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .panel-enter {
+            animation: folderOpen 0.25s ease-out forwards;
+        }
+
+        /* ปุ่มสไตล์เกมนูนมีมิติ */
+        .game-btn {
+            transition: all 0.12s ease;
+            box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(20, 33, 61, 0.35);
+        }
+
+        .game-btn-gold {
+            background: linear-gradient(180deg, #FFB703 0%, #FCA311 100%);
+            box-shadow: 0 4px 0 #B36B00;
+        }
+        .game-btn-gold:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #B36B00;
+        }
+
+        .game-btn-teal {
+            background: linear-gradient(180deg, #38B2A3 0%, #2A9D8F 100%);
+            box-shadow: 0 4px 0 #1B6B61;
+        }
+        .game-btn-teal:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1B6B61;
+        }
+
+        /* ซ่อน Scrollbar ภายในกล่องเนื้อหาย่อยหากจำเป็น แต่ยังคงเลื่อนได้ถ้าจอเล็กมาก */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* ขยายขนาดสัดส่วนเนื้อหาและตัวอักษรอัตโนมัติเมื่อเปิดโหมดขยายเต็มจอ (Fullscreen) โดยไม่ล้นขอบจอ */
+        html:fullscreen {
+            font-size: 16.5px;
+        }
+        @media (min-width: 1280px) {
+            html:fullscreen {
+                font-size: 17.5px;
+            }
+        }
+        html:fullscreen #app-shell {
+            padding: 0.75rem 1rem;
+            gap: 0.65rem;
+        }
+        html:fullscreen header {
+            height: 3.75rem;
+        }
+        html:fullscreen footer {
+            height: 4rem;
+        }
+
+        /* Print CSS สำหรับใบงานแบบฝึกหัด (เฉพาะตัวอักษรและช่องสำหรับตอบเท่านั้น) */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+            html, body {
+                width: auto !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+            }
+            #app-shell, #modal-overlay, #toast-box {
+                display: none !important;
+            }
+            #print-worksheet-area {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                font-family: 'Sarabun', sans-serif !important;
+                font-size: 14pt !important;
+                line-height: 1.7 !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-detective-navy">
+
+    <!-- พื้นที่สำหรับพิมพ์ใบงาน PDF (ซ่อนบนหน้าจอปกติ แสดงเฉพาะตอนสั่งพิมพ์/Save PDF) -->
+    <div id="print-worksheet-area" class="hidden"></div>
+
+    <!-- โครงสร้างหลักของแอปพลิเคชันแบบ Single Page Application (100vw x 100vh) -->
+    <div id="app-shell" class="w-screen h-screen flex flex-col overflow-hidden bg-detective-navy p-1.5 sm:p-2.5 gap-1.5 sm:gap-2">
+
+        <!-- TOP HEADER BAR: โลโก้ + แถบความก้าวหน้า XP + ปุ่มเสียง + ปุ่มใบงาน PDF + ปุ่มขยาย/ย่อจอ -->
+        <header class="h-12 sm:h-14 shrink-0 bg-detective-navyLight border-2 border-detective-gold/60 rounded-xl px-2.5 sm:px-4 flex items-center justify-between shadow-lg">
+            <!-- ซ้าย: ตราสัญลักษณ์และชื่อสำนักงาน -->
+            <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('hq')">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-detective-gold flex items-center justify-center border-2 border-white shadow shrink-0">
+                    <!-- SVG หมวกนักสืบ + แว่นขยาย -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-detective-navy" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 3C7.5 3 4.5 6 4 10H2v2h20v-2h-2c-.5-4-3.5-7-8-7zm0 2c3.2 0 5.4 2 5.9 5H6.1C6.6 7 8.8 5 12 5zm-5 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm10 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-7 2h4v2h-4v-2z"/>
+                    </svg>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="text-sm sm:text-lg font-extrabold text-detective-gold tracking-wide">DETECTIVE ACADEMY</h1>
+                    <p class="text-[10px] sm:text-xs text-detective-cream/90 hidden md:block">สำนักงานนักสืบไขคดีภาษาไทย • เรื่อง คำกริยานุเคราะห์ (ป.3–4)</p>
+                </div>
+            </div>
+
+            <!-- กลาง: แถบระดับยศและ XP -->
+            <div class="flex items-center gap-2 sm:gap-3 bg-detective-navy/90 px-2.5 py-1 rounded-xl border border-detective-gold/40">
+                <div class="text-right">
+                    <div id="header-rank-title" class="text-[11px] sm:text-xs font-bold text-detective-gold">ระดับ 1: นักสืบฝึกหัด</div>
+                    <div class="w-20 sm:w-32 h-2 bg-slate-700 rounded-full overflow-hidden mt-0.5">
+                        <div id="header-xp-bar" class="h-full bg-detective-gold transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="bg-detective-gold text-detective-navy font-extrabold text-xs sm:text-sm px-2 py-0.5 rounded-lg shadow">
+                    <span id="header-xp-text">0</span> XP
+                </div>
+            </div>
+
+            <!-- ขวา: ปุ่มควบคุม (ใบงาน PDF, เสียงเอฟเฟกต์, เสียงบรรยากาศ, ขยาย/ย่อจอ) -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="openWorksheetModal()" title="พิมพ์ใบงานแบบฝึกหัด / Save PDF" class="game-btn bg-detective-cream hover:bg-white text-detective-navy font-bold text-xs sm:text-sm px-2.5 py-1.5 rounded-lg flex items-center gap-1 border border-detective-brown">
+                    <svg class="w-4 h-4 text-detective-brown" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span class="hidden sm:inline">ใบงาน PDF</span>
+                </button>
+
+                <button id="btn-bgm" onclick="toggleAmbientAudio()" title="เสียงบรรยากาศสำนักงานนักสืบ" class="game-btn bg-slate-700 hover:bg-slate-600 text-detective-cream text-xs px-2 py-1.5 rounded-lg border border-slate-500 flex items-center gap-1">
+                    <span id="bgm-icon">🎵</span>
+                    <span class="hidden lg:inline text-[11px]">ดนตรี</span>
+                </button>
+
+                <button id="btn-sfx" onclick="toggleSfxAudio()" title="เปิด/ปิดเสียงเอฟเฟกต์" class="game-btn bg-detective-teal hover:opacity-95 text-white text-xs px-2 py-1.5 rounded-lg border border-teal-300 flex items-center gap-1">
+                    <span id="sfx-icon">🔊</span>
+                </button>
+
+                <button id="btn-fullscreen" onclick="toggleFullScreen()" title="ขยายเต็มจอ / ย่อจอ" class="game-btn game-btn-gold text-detective-navy font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <svg id="fs-icon-expand" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    <svg id="fs-icon-compress" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9L4 4m0 0v5m0-5h5m6 5l5-5m0 0v5m0-5h-5M9 15l-5 5m0 0v-5m0 5h5m6-5l5 5m0 0v-5m0 5h-5"/></svg>
+                    <span id="fs-text" class="hidden md:inline">ขยายจอ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN WORKSPACE: พื้นที่ทำงานหลัก แบ่งเป็น ซ้าย (เมนู 8 ห้อง) + ขวา (หน้าต่างเนื้อหาเกม) -->
+        <div class="flex-1 min-h-0 flex flex-col md:flex-row gap-1.5 sm:gap-2.5 overflow-hidden">
+
+            <!-- NAVIGATION SIDEBAR / TOP STRIP ON MOBILE: เมนูหลัก 8 ห้อง -->
+            <nav aria-label="เมนูสำนักงานนักสืบ" class="shrink-0 md:w-52 lg:w-56 bg-detective-navyLight border-2 border-detective-brownLight/70 rounded-xl p-1.5 flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible no-scrollbar shadow-md">
+                <button onclick="navigateTo('hq')" data-nav="hq" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🏢</span>
+                    <span class="whitespace-nowrap">1. สำนักงานนักสืบ</span>
+                </button>
+                <button onclick="navigateTo('academy')" data-nav="academy" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">📚</span>
+                    <span class="whitespace-nowrap">2. โรงเรียนนักสืบ</span>
+                </button>
+                <button onclick="navigateTo('cases')" data-nav="cases" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">📋</span>
+                    <span class="whitespace-nowrap">3. กระดานคดี (6 คดี)</span>
+                </button>
+                <button onclick="navigateTo('lab')" data-nav="lab" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🔬</span>
+                    <span class="whitespace-nowrap">4. ห้องทดลองเบาะแส</span>
+                </button>
+                <button onclick="navigateTo('interrogation')" data-nav="interrogation" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🕵️</span>
+                    <span class="whitespace-nowrap">5. ห้องสอบสวน</span>
+                </button>
+                <button onclick="navigateTo('secret')" data-nav="secret" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🔐</span>
+                    <span class="whitespace-nowrap">6. ห้องรหัสลับ</span>
+                </button>
+                <button onclick="navigateTo('honors')" data-nav="honors" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🏅</span>
+                    <span class="whitespace-nowrap">7. คลังเกียรติยศ</span>
+                </button>
+                <button onclick="navigateTo('closed')" data-nav="closed" class="nav-btn shrink-0 flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm font-bold transition">
+                    <span class="text-base sm:text-lg">🗂️</span>
+                    <span class="whitespace-nowrap">8. แฟ้มคดีที่ปิดแล้ว</span>
+                </button>
+
+                <!-- ปุ่มลัดด้านล่าง Sidebar (แสดงเฉพาะจอ Desktop) -->
+                <div class="hidden md:flex mt-auto pt-2 border-t border-slate-600/60 flex-col gap-1.5">
+                    <button onclick="navigateTo('academy')" class="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1">
+                        <span>💡</span> ทบทวนบทเรียนด่วน
+                    </button>
+                </div>
+            </nav>
+
+            <!-- DYNAMIC CONTENT PANEL: พื้นที่แสดงผลแต่ละห้อง (พอดีความสูงที่เหลือ 100%) -->
+            <main id="main-viewport" class="flex-1 min-h-0 bg-paper-grid border-4 border-detective-brown rounded-2xl shadow-2xl overflow-hidden flex flex-col relative">
+                <!-- เนื้อหาของแต่ละหน้าจะถูกเรนเดอร์ที่นี่ผ่าน JavaScript -->
+            </main>
+        </div>
+
+        <!-- BOTTOM DETECTIVE COMPANION BAR: แถบตัวละครนักสืบผู้ช่วยและคำแนะนำตลอดเวลา -->
+        <footer class="h-14 sm:h-16 shrink-0 bg-detective-cream border-2 border-detective-brown rounded-xl px-2.5 sm:px-4 flex items-center justify-between gap-2 shadow-md">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <!-- Avatar ตัวละครนักสืบที่เปลี่ยนสีหน้าได้ -->
+                <div id="companion-avatar" class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full bg-detective-navy border-2 border-detective-gold flex items-center justify-center overflow-hidden animate-float">
+                    <!-- SVG วาดโดย JS -->
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span id="companion-name" class="text-xs sm:text-sm font-extrabold text-detective-brown">นักสืบมาสเตอร์</span>
+                        <span id="companion-role" class="text-[10px] sm:text-xs bg-detective-gold/30 text-detective-navy px-1.5 py-0.2 rounded font-bold">ผู้เชี่ยวชาญคดี</span>
+                    </div>
+                    <p id="companion-speech" class="text-xs sm:text-sm text-detective-navy font-medium truncate">
+                        "ทุกคำมีเบาะแส ทุกประโยคมีปริศนา มาร่วมไขคดีคำกริยาช่วยกันเถอะ!"
+                    </p>
+                </div>
+            </div>
+
+            <!-- ปุ่มเลือกตัวละครผู้ช่วยหรือขอคำใบ้ -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="cycleCompanion()" class="game-btn bg-amber-100 hover:bg-amber-200 border border-detective-brown text-detective-brown text-xs font-bold px-2.5 py-1.5 rounded-lg">
+                    เปลี่ยนผู้ช่วย 🔄
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL OVERLAY: หน้าต่างแจ้งเตือน/วิธีเล่น/เฉลย/ใบงาน PDF (ไม่ใช้ alert() เด็ดขาด) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+        <div id="modal-card" class="bg-detective-cream border-4 border-detective-brown rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl panel-enter relative">
+            <!-- เนื้อหา Modal -->
+        </div>
+    </div>
+
+    <script>
+    // =========================================================================
+    // 1. ระบบเสียงสังเคราะห์ผ่าน Web Audio API (ไม่ใช้ไฟล์เสียงภายนอก และไม่มีเสียงอ่าน/สะกดคำ)
+    // =========================================================================
+    const SoundEngine = {
+        ctx: null,
+        sfxEnabled: true,
+        bgmEnabled: false,
+        bgmInterval: null,
+        bgmStep: 0,
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        },
+
+        playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.12, delay = 0) {
+            if (!this.sfxEnabled) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(gainVal, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        },
+
+        click() {
+            this.playTone(580, 'triangle', 0.07, 0.1);
+        },
+
+        correct() {
+            this.playTone(523.25, 'sine', 0.12, 0.14, 0);      // C5
+            this.playTone(659.25, 'sine', 0.12, 0.14, 0.09);   // E5
+            this.playTone(783.99, 'sine', 0.25, 0.16, 0.18);   // G5
+        },
+
+        wrong() {
+            this.playTone(300, 'triangle', 0.16, 0.12, 0);
+            this.playTone(240, 'triangle', 0.24, 0.12, 0.14);
+        },
+
+        unlock() {
+            this.playTone(440, 'square', 0.1, 0.08, 0);
+            this.playTone(554.37, 'square', 0.1, 0.08, 0.08);
+            this.playTone(659.25, 'square', 0.1, 0.08, 0.16);
+            this.playTone(880, 'square', 0.3, 0.1, 0.24);
+        },
+
+        badge() {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, i) => this.playTone(n, 'triangle', 0.22, 0.14, i * 0.1));
+        },
+
+        toggleAmbient() {
+            this.init();
+            this.bgmEnabled = !this.bgmEnabled;
+            const btn = document.getElementById('btn-bgm');
+            const icon = document.getElementById('bgm-icon');
+            if (this.bgmEnabled) {
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('bg-amber-600', 'border-amber-300');
+                icon.textContent = '🎶';
+                // ดนตรีแนวสืบสวนเบาๆ (Bassline ลึกลับน่ารัก)
+                const bassNotes = [146.83, 174.61, 220.00, 174.61, 130.81, 164.81, 196.00, 164.81]; // Dm -> C
+                this.bgmStep = 0;
+                this.bgmInterval = setInterval(() => {
+                    if (!this.bgmEnabled || !this.ctx) return;
+                    const freq = bassNotes[this.bgmStep % bassNotes.length];
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.44);
+                    this.bgmStep++;
+                }, 520);
+            } else {
+                btn.classList.add('bg-slate-700');
+                btn.classList.remove('bg-amber-600', 'border-amber-300');
+                icon.textContent = '🎵';
+                if (this.bgmInterval) clearInterval(this.bgmInterval);
+            }
+        }
+    };
+
+    function toggleSfxAudio() {
+        SoundEngine.sfxEnabled = !SoundEngine.sfxEnabled;
+        const btn = document.getElementById('btn-sfx');
+        const icon = document.getElementById('sfx-icon');
+        if (SoundEngine.sfxEnabled) {
+            SoundEngine.click();
+            btn.classList.remove('bg-slate-600');
+            btn.classList.add('bg-detective-teal');
+            icon.textContent = '🔊';
+        } else {
+            btn.classList.add('bg-slate-600');
+            btn.classList.remove('bg-detective-teal');
+            icon.textContent = '🔇';
+        }
+    }
+
+    function toggleAmbientAudio() {
+        SoundEngine.toggleAmbient();
+    }
+
+    // =========================================================================
+    // 2. ระบบขยายจอ / ย่อจอ (Fullscreen API)
+    // =========================================================================
+    function toggleFullScreen() {
+        SoundEngine.click();
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {
+                showModal('แจ้งเตือนการขยายจอ', '<p class="text-center text-base">เบราว์เซอร์ของคุณจำกัดการขยายเต็มจออัตโนมัติ คุณสามารถกดปุ่ม <b>F11</b> บนคีย์บอร์ดเพื่อขยายเต็มจอได้ทันทีครับ!</p>');
+            });
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+        const isFs = !!document.fullscreenElement;
+        document.getElementById('fs-icon-expand').classList.toggle('hidden', isFs);
+        document.getElementById('fs-icon-compress').classList.toggle('hidden', !isFs);
+        document.getElementById('fs-text').textContent = isFs ? 'ย่อจอ' : 'ขยายจอ';
+    });
+
+    // =========================================================================
+    // 3. ตัวละครนักสืบ 3 ตัว พร้อม SVG สีหน้าตามสถานการณ์
+    // =========================================================================
+    const CHARACTERS = {
+        master: {
+            id: 'master',
+            name: 'นักสืบมาสเตอร์',
+            role: 'หัวหน้าสำนักงานผู้เชี่ยวชาญ',
+            defaultMsg: 'ยินดีต้อนรับสู่สำนักงานนักสืบ! คำกริยาช่วยจะอยู่หน้าหรือหลังคำกริยาหลักเพื่อขยายความหมายนะ'
+        },
+        junior: {
+            id: 'junior',
+            name: 'นักสืบจูเนียร์',
+            role: 'คู่หูนักสืบจอมลุย',
+            defaultMsg: 'เย้! วันนี้เรามาช่วยกันตามหาเบาะแสคำกริยาช่วยในประโยคกันเถอะ สู้ๆ นะเพื่อน!'
+        },
+        lab: {
+            id: 'lab',
+            name: 'ผู้ช่วยห้องแล็บ',
+            role: 'นักวิเคราะห์หลักฐานภาษา',
+            defaultMsg: 'จากการวิเคราะห์ในห้องแล็บ คำคำเดียวกันอาจเป็นคำกริยาช่วยหรือคำกริยาหลักก็ได้ ต้องดูบริบทนะ!'
+        }
+    };
+
+    function getCharacterSVG(charId, mood = 'normal') {
+        // mood: 'normal' | 'happy' | 'curious' | 'surprised'
+        let eyes = `<circle cx="38" cy="48" r="3.5" fill="#14213D"/><circle cx="62" cy="48" r="3.5" fill="#14213D"/>`;
+        let mouth = `<path d="M42 62 Q50 68 58 62" stroke="#14213D" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        let extra = '';
+
+        if (mood === 'happy') {
+            eyes = `<path d="M33 48 Q38 42 43 48" stroke="#14213D" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path d="M57 48 Q62 42 67 48" stroke="#14213D" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+            mouth = `<path d="M40 60 Q50 72 60 60 Z" fill="#E63946" stroke="#14213D" stroke-width="2"/>`;
+            extra = `<circle cx="28" cy="55" r="4" fill="#FF8FA3" opacity="0.7"/><circle cx="72" cy="55" r="4" fill="#FF8FA3" opacity="0.7"/>`;
+        } else if (mood === 'curious') {
+            eyes = `<circle cx="38" cy="48" r="3.5" fill="#14213D"/><circle cx="62" cy="46" r="4.2" fill="#14213D"/>
+                    <path d="M33 40 L43 42" stroke="#14213D" stroke-width="2.5"/><path d="M57 38 L67 36" stroke="#14213D" stroke-width="2.5"/>`;
+            mouth = `<path d="M44 64 Q50 61 56 64" stroke="#14213D" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        } else if (mood === 'surprised') {
+            eyes = `<circle cx="38" cy="47" r="4.5" fill="#14213D"/><circle cx="62" cy="47" r="4.5" fill="#14213D"/>`;
+            mouth = `<ellipse cx="50" cy="64" rx="5" ry="6" fill="#E63946" stroke="#14213D" stroke-width="2"/>`;
+        }
+
+        if (charId === 'master') {
+            return `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <circle cx="50" cy="52" r="32" fill="#FAD2A8" stroke="#14213D" stroke-width="3"/>
+                <!-- หมวกนักสืบสีน้ำตาล -->
+                <path d="M12 36 Q50 44 88 36 L82 28 Q50 10 18 28 Z" fill="#8D5B3C" stroke="#14213D" stroke-width="3"/>
+                <rect x="24" y="26" width="52" height="6" rx="2" fill="#FCA311"/>
+                <!-- หนวดนักสืบ -->
+                <path d="M38 56 Q50 51 62 56 Q56 60 50 57 Q44 60 38 56 Z" fill="#5C3A21"/>
+                ${eyes}${mouth}${extra}
+            </svg>`;
+        } else if (charId === 'junior') {
+            return `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <circle cx="50" cy="54" r="30" fill="#FFE0BD" stroke="#14213D" stroke-width="3"/>
+                <!-- ผมตั้งและหมวกแก๊ปนักสืบ -->
+                <path d="M22 42 C22 20, 78 20, 78 42 Z" fill="#2A9D8F" stroke="#14213D" stroke-width="3"/>
+                <path d="M48 36 L86 38 L78 43 L48 42 Z" fill="#FCA311" stroke="#14213D" stroke-width="2.5"/>
+                ${eyes}${mouth}${extra}
+            </svg>`;
+        } else {
+            return `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <circle cx="50" cy="53" r="30" fill="#FDE2C4" stroke="#14213D" stroke-width="3"/>
+                <!-- ผมมัดจุกและแว่นตากลมห้องแล็บ -->
+                <circle cx="50" cy="18" r="10" fill="#5C3A21" stroke="#14213D" stroke-width="2.5"/>
+                <path d="M22 44 Q50 22 78 44" fill="#5C3A21" stroke="#14213D" stroke-width="3"/>
+                <circle cx="38" cy="48" r="10" fill="rgba(255,255,255,0.45)" stroke="#14213D" stroke-width="2.5"/>
+                <circle cx="62" cy="48" r="10" fill="rgba(255,255,255,0.45)" stroke="#14213D" stroke-width="2.5"/>
+                <line x1="48" y1="48" x2="52" y2="48" stroke="#14213D" stroke-width="2.5"/>
+                ${eyes}${mouth}${extra}
+            </svg>`;
+        }
+    }
+
+    function setCompanion(charId, mood = 'normal', customText = null) {
+        AppState.activeCompanion = charId;
+        const c = CHARACTERS[charId];
+        document.getElementById('companion-avatar').innerHTML = getCharacterSVG(charId, mood);
+        document.getElementById('companion-name').textContent = c.name;
+        document.getElementById('companion-role').textContent = c.role;
+        document.getElementById('companion-speech').textContent = `"${customText || c.defaultMsg}"`;
+    }
+
+    function cycleCompanion() {
+        SoundEngine.click();
+        const order = ['master', 'junior', 'lab'];
+        const next = order[(order.indexOf(AppState.activeCompanion) + 1) % order.length];
+        setCompanion(next, 'happy');
+    }
+
+    // =========================================================================
+    // 4. คลังข้อมูลบทเรียน 6 คดี ห้องทดลอง และคลังข้อสอบ 42 ข้อ
+    // =========================================================================
+    // แบ่งเนื้อหาเป็น 1 หัวข้อย่อยต่อ 1 หน้า (รวม 6 หน้า) เพื่อความโปร่ง อ่านง่าย ไม่กระจุกตัว และไม่ล้นเมื่อขยายจอ
+    const LESSONS_DATA = [
+        {
+            id: 1,
+            title: 'บทที่ 1 (หน้า 1/2): คำกริยาช่วยคืออะไร?',
+            subtitle: 'ทำความรู้จักความหมายของคำกริยานุเคราะห์',
+            badge: 'พื้นฐานนักสืบ',
+            content: `
+                <div class="w-full max-w-3xl mx-auto flex flex-col gap-3">
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 sm:p-4 shadow-xs">
+                        <h4 class="font-extrabold text-detective-brown text-base sm:text-lg mb-1.5">🔍 ความหมายของคำกริยานุเคราะห์ (คำกริยาช่วย)</h4>
+                        <p class="text-sm sm:text-base leading-relaxed text-detective-navy">
+                            <strong class="text-detective-crimson">คำกริยานุเคราะห์</strong> หรือเรียกง่ายๆ ว่า <strong class="text-detective-teal">"คำกริยาช่วย"</strong> คือ คำที่ใช้ประกอบคำกริยาหลักในประโยค เพื่อช่วยบอกความหมายเพิ่มเติม เช่น บอกเวลา ความสามารถ ความจำเป็น ความต้องการ หรือการคาดคะเน
+                        </p>
+                    </div>
+                    <div class="bg-white border-2 border-detective-navy/20 rounded-2xl p-3 text-center">
+                        <div class="text-xs sm:text-sm font-bold text-detective-brown mb-0.5">💡 จำง่ายๆ สไตล์นักสืบ</div>
+                        <p class="text-sm sm:text-base font-extrabold text-detective-navy">คำกริยาช่วย = ผู้ช่วยของคำกริยาหลัก ทำให้ประโยคชัดเจนขึ้น!</p>
+                    </div>
+                </div>
+            `
+        },
+        {
+            id: 2,
+            title: 'บทที่ 1 (หน้า 2/2): 10 คำกริยาช่วยยอดฮิตและข้อควรระวัง',
+            subtitle: 'สังเกตคำศัพท์สำคัญและบริบทในประโยค',
+            badge: 'คลังคำศัพท์',
+            content: `
+                <div class="w-full max-w-3xl mx-auto flex flex-col gap-3">
+                    <div>
+                        <h4 class="font-extrabold text-detective-navy text-sm sm:text-base mb-1.5">📌 ตัวอย่างคำกริยาช่วยที่พบบ่อย (10 คำสำคัญ)</h4>
+                        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
+                            ${['จะ', 'กำลัง', 'ได้', 'ต้อง', 'ควร', 'อาจ', 'คง', 'เคย', 'อยาก', 'ย่อม'].map(w => `
+                                <div class="bg-detective-navy text-detective-gold font-extrabold py-1.5 sm:py-2 rounded-xl text-sm sm:text-lg shadow">${w}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="bg-rose-50 border-l-4 border-detective-crimson p-3 rounded-r-2xl text-xs sm:text-sm leading-relaxed">
+                        <strong class="text-detective-crimson">⚠️ ข้อควรระวังของยอดนักสืบ:</strong> คำเหล่านี้ไม่ได้เป็นคำกริยาช่วยเสมอไป! ต้องดูหน้าที่ในประโยค เช่น คำว่า <b>"ได้"</b> ในประโยค <em>"ฉันได้รางวัล"</em> เป็น <b>คำกริยาหลัก</b> (แปลว่าได้รับ) แต่ในประโยค <em>"ฉันว่ายน้ำได้"</em> เป็น <b>คำกริยาช่วย</b> (บอกความสามารถ)
+                    </div>
+                </div>
+            `
+        },
+        {
+            id: 3,
+            title: 'บทที่ 2 (หน้า 1/2): หน้าที่บอกเวลาและลักษณะการกระทำ',
+            subtitle: 'กลุ่มที่ 1 ของคำกริยาช่วย (จะ, กำลัง, ได้, เคย)',
+            badge: 'หน้าที่กลุ่มที่ 1',
+            content: `
+                <div class="w-full max-w-3xl mx-auto">
+                    <div class="bg-sky-50 border-2 border-sky-400 rounded-2xl p-3.5 sm:p-4 shadow-xs">
+                        <div class="font-extrabold text-sky-900 text-base sm:text-lg mb-2">⏰ 1. บอกเวลาและลักษณะของการกระทำ</div>
+                        <ul class="text-sm sm:text-base space-y-2">
+                            <li>• <b class="text-sky-700">จะ</b> : ฉัน<span class="bg-amber-200 px-1.5 py-0.5 rounded font-bold">จะ</span>ไปโรงเรียน <span class="text-xs sm:text-sm text-slate-600">(บอกอนาคต)</span></li>
+                            <li>• <b class="text-sky-700">กำลัง</b> : น้อง<span class="bg-amber-200 px-1.5 py-0.5 rounded font-bold">กำลัง</span>กินข้าว <span class="text-xs sm:text-sm text-slate-600">(กำลังทำอยู่ในปัจจุบัน)</span></li>
+                            <li>• <b class="text-sky-700">ได้</b> : ฉัน<span class="bg-amber-200 px-1.5 py-0.5 rounded font-bold">ได้</span>อ่านหนังสือแล้ว <span class="text-xs sm:text-sm text-slate-600">(ทำเสร็จเรียบร้อยแล้ว)</span></li>
+                            <li>• <b class="text-sky-700">เคย</b> : ฉัน<span class="bg-amber-200 px-1.5 py-0.5 rounded font-bold">เคย</span>ไปเชียงใหม่ <span class="text-xs sm:text-sm text-slate-600">(ประสบการณ์ในอดีต)</span></li>
+                        </ul>
+                    </div>
+                </div>
+            `
+        },
+        {
+            id: 4,
+            title: 'บทที่ 2 (หน้า 2/2): หน้าที่บอกความสามารถ ความจำเป็น และความต้องการ',
+            subtitle: 'กลุ่มที่ 2–4 ของคำกริยาช่วย (ได้, อาจ, คง, ต้อง, ควร, อยาก)',
+            badge: 'หน้าที่กลุ่มที่ 2–4',
+            content: `
+                <div class="w-full max-w-4xl mx-auto flex flex-col gap-2">
+                    <div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-2.5 sm:p-3">
+                        <div class="font-extrabold text-emerald-900 text-sm sm:text-base mb-0.5">💪 2. บอกความสามารถ หรือการคาดคะเน</div>
+                        <p class="text-xs sm:text-sm">• <b>ได้</b> (ฉันว่ายน้ำ<span class="bg-amber-200 px-1 rounded font-bold">ได้</span>) &nbsp;|&nbsp; • <b>อาจ</b> (ฝน<span class="bg-amber-200 px-1 rounded font-bold">อาจ</span>ตก) &nbsp;|&nbsp; • <b>คง</b> (เขา<span class="bg-amber-200 px-1 rounded font-bold">คง</span>มาถึงแล้ว)</p>
+                    </div>
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-2.5 sm:p-3">
+                        <div class="font-extrabold text-amber-900 text-sm sm:text-base mb-0.5">⚖️ 3. บอกความจำเป็น หรือข้อควรปฏิบัติ</div>
+                        <p class="text-xs sm:text-sm">• <b>ต้อง</b> (นักเรียน<span class="bg-amber-200 px-1 rounded font-bold">ต้อง</span>ทำการบ้าน) &nbsp;|&nbsp; • <b>ควร</b> (เรา<span class="bg-amber-200 px-1 rounded font-bold">ควร</span>ช่วยเหลือผู้อื่น)</p>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-300 rounded-xl p-2.5 sm:p-3">
+                        <div class="font-extrabold text-purple-900 text-sm sm:text-base mb-0.5">💖 4. บอกความต้องการ</div>
+                        <p class="text-xs sm:text-sm">• <b>อยาก</b> (ฉัน<span class="bg-amber-200 px-1 rounded font-bold">อยาก</span>กินไอศกรีม) — <em>หมายเหตุ: คำบางคำเปลี่ยนหน้าที่ตามบริบทของประโยค</em></p>
+                    </div>
+                </div>
+            `
+        },
+        {
+            id: 5,
+            title: 'บทที่ 3: แยกคำกริยาช่วยออกจากคำกริยาหลัก',
+            subtitle: 'ใช้แว่นขยายแยกสีผู้ช่วยและตัวการหลัก (คลิกที่ประโยคเพื่อขยายใหญ่)',
+            badge: 'เทคนิคแยกแยะ',
+            content: `
+                <div class="w-full max-w-3xl mx-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs sm:text-sm font-bold">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-300 text-detective-navy border border-amber-600">🟡 สีเหลือง = คำกริยาช่วย</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-teal-600 text-white border border-teal-800">🟢 สีเขียว = คำกริยาหลัก</span>
+                        </div>
+                        <span class="text-xs text-detective-crimson">👆 แตะที่กล่องประโยคเพื่อขยายใหญ่</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div onclick="openSentencePopup(5, 0)" class="cursor-pointer bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-detective-gold rounded-xl p-2.5 shadow-xs transition flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-sm sm:text-base font-bold mb-0.5">1. น้อง <span class="bg-amber-300 px-1.5 py-0.5 rounded">กำลัง</span> <span class="bg-teal-600 text-white px-1.5 py-0.5 rounded">อ่าน</span> หนังสือ</div>
+                                <p class="text-xs text-slate-700">• <b>กำลัง</b> = คำกริยาช่วย | <b>อ่าน</b> = คำกริยาหลัก | <b>หนังสือ</b> = สิ่งที่ถูกอ่าน</p>
+                            </div>
+                            <span class="shrink-0 bg-detective-navy text-detective-gold text-xs font-extrabold px-2.5 py-1.5 rounded-lg shadow">🔍 ขยาย</span>
+                        </div>
+                        <div onclick="openSentencePopup(5, 1)" class="cursor-pointer bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-detective-gold rounded-xl p-2.5 shadow-xs transition flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-sm sm:text-base font-bold mb-0.5">2. ฉัน <span class="bg-amber-300 px-1.5 py-0.5 rounded">จะ</span> <span class="bg-teal-600 text-white px-1.5 py-0.5 rounded">วาด</span> รูป</div>
+                                <p class="text-xs text-slate-700">• <b>จะ</b> = คำกริยาช่วย (บอกอนาคต) | <b>วาด</b> = คำกริยาหลัก</p>
+                            </div>
+                            <span class="shrink-0 bg-detective-navy text-detective-gold text-xs font-extrabold px-2.5 py-1.5 rounded-lg shadow">🔍 ขยาย</span>
+                        </div>
+                        <div onclick="openSentencePopup(5, 2)" class="cursor-pointer bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-detective-gold rounded-xl p-2.5 shadow-xs transition flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-sm sm:text-base font-bold mb-0.5">3. เด็ก ๆ <span class="bg-amber-300 px-1.5 py-0.5 rounded">ต้อง</span> <span class="bg-teal-600 text-white px-1.5 py-0.5 rounded">แปรง</span> ฟัน</div>
+                                <p class="text-xs text-slate-700">• <b>ต้อง</b> = คำกริยาช่วย (บอกความจำเป็น) | <b>แปรง</b> = คำกริยาหลัก</p>
+                            </div>
+                            <span class="shrink-0 bg-detective-navy text-detective-gold text-xs font-extrabold px-2.5 py-1.5 rounded-lg shadow">🔍 ขยาย</span>
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            id: 6,
+            title: 'บทที่ 4: ทดลองตัดคำกริยาช่วยออกจากประโยค',
+            subtitle: 'ฝึกสังเกตความหมายที่เปลี่ยนไป (คลิกที่ประโยคเพื่อขยายใหญ่)',
+            badge: 'ภาคปฏิบัติ',
+            content: `
+                <div class="w-full max-w-3xl mx-auto">
+                    <p class="text-xs text-detective-brown font-bold mb-2">👆 คลิกที่ประโยคแต่ละข้อเพื่อขยายหน้าต่างใหญ่ อ่านและเปรียบเทียบความหมายให้ชัดเจน:</p>
+                    <div class="space-y-2" id="lesson4-interactive">
+                        ${[
+                            {
+                                sent: 'พ่อ <span class="text-amber-700 underline decoration-wavy">กำลัง</span> ล้างรถ',
+                                aux: 'กำลัง', main: 'ล้าง', role: 'บอกการกระทำที่ดำเนินอยู่ในขณะนี้',
+                                removed: 'พ่อล้างรถ → ยังรู้ว่าพ่อล้างรถ แต่ไม่รู้ว่ากำลังล้างอยู่ตอนนี้หรือล้างเสร็จแล้ว'
+                            },
+                            {
+                                sent: 'ลูกเสือ <span class="text-amber-700 underline decoration-wavy">ควร</span> ช่วยเหลือผู้อื่น',
+                                aux: 'ควร', main: 'ช่วยเหลือ', role: 'บอกข้อควรปฏิบัติที่เหมาะสม',
+                                removed: 'ลูกเสือช่วยเหลือผู้อื่น → กลายเป็นประโยคบอกเล่าทั่วไป ขาดความหมายเชิงแนะนำ'
+                            },
+                            {
+                                sent: 'แก้วตา <span class="text-amber-700 underline decoration-wavy">อยาก</span> เล่นเปียโน',
+                                aux: 'อยาก', main: 'เล่น', role: 'บอกความต้องการในใจ',
+                                removed: 'แก้วตาเล่นเปียโน → หมายถึงแก้วตากำลังเล่นอยู่จริง ไม่ใช่แค่ความต้องการ'
+                            }
+                        ].map((item, idx) => `
+                            <div onclick="openSentencePopup(6, ${idx})" class="cursor-pointer bg-white hover:bg-amber-50 border-2 border-detective-brown/40 hover:border-detective-gold rounded-xl p-2.5 transition">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-sm sm:text-base font-extrabold text-detective-navy">${idx + 1}. ${item.sent}</span>
+                                    <span class="bg-detective-navy text-detective-gold text-xs font-extrabold px-2.5 py-1 rounded-lg shadow">🔍 ขยายดูผลวิเคราะห์</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `
+        }
+    ];
+
+    // ข้อมูลกระดานคดี 6 คดี (คดีที่ 1 ปรับให้มี 4 ตัวเลือกครบทุกข้อ)
+    const CASES_DATA = [
+        {
+            id: 1,
+            title: 'คดีที่ 1: ปริศนาคำที่หายไป',
+            desc: 'เติมคำกริยาช่วยลงในช่องว่างของบันทึกคำให้การให้ถูกต้องตามความหมาย',
+            difficulty: '⭐ ง่าย',
+            qCount: 5,
+            maxScore: 50,
+            reward: 'เหรียญแว่นขยาย',
+            badgeId: 'magnifier',
+            questions: [
+                { q: 'พรุ่งนี้เช้าฉัน ______ ตื่นแต่เช้าไปใส่บาตร', options: ['จะ', 'เคย', 'กำลัง', 'ได้'], ans: 0, exp: '"จะ" ใช้บอกการกระทำที่จะเกิดขึ้นในอนาคต (พรุ่งนี้เช้า)' },
+                { q: 'นักเรียนทุกคน ______ ตั้งใจเรียนหนังสือ', options: ['อาจ', 'ควร', 'เคย', 'คง'], ans: 1, exp: '"ควร" ใช้บอกข้อควรปฏิบัติหรือสิ่งที่เหมาะสม' },
+                { q: 'ขณะนี้คุณครู ______ สอนวิชาภาษาไทยอยู่หน้าชั้น', options: ['กำลัง', 'จะ', 'เคย', 'อยาก'], ans: 0, exp: '"กำลัง" ใช้บอกการกระทำที่ดำเนินอยู่ในปัจจุบันขณะนี้' },
+                { q: 'ฉันหิวน้ำมาก ฉัน ______ ดื่มน้ำเย็นสักแก้ว', options: ['คง', 'อยาก', 'ย่อม', 'เคย'], ans: 1, exp: '"อยาก" ใช้บอกความต้องการหรือความปรารถนา' },
+                { q: 'ท้องฟ้ามืดครึ้ม วันนี้ฝน ______ ตกหนักแน่นอน', options: ['เคย', 'คง', 'อยาก', 'ได้'], ans: 1, exp: '"คง" ใช้บอกการคาดคะเนอย่างมีเหตุผล' }
+            ]
+        },
+        {
+            id: 2,
+            title: 'คดีที่ 2: ใครคือคำกริยาช่วย',
+            desc: 'สืบหาว่าคำใดในประโยคหลักฐานทำหน้าที่เป็น "คำกริยาช่วย"',
+            difficulty: '⭐⭐ ปานกลาง',
+            qCount: 5,
+            maxScore: 50,
+            reward: 'เข็มกลัดผู้สืบสวน',
+            badgeId: 'magnifier',
+            questions: [
+                { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "คุณแม่กำลังทำกับข้าว"', options: ['คุณแม่', 'กำลัง', 'ทำ', 'กับข้าว'], ans: 1, exp: '"กำลัง" เป็นคำกริยาช่วย ขยายคำกริยาหลัก "ทำ"' },
+                { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "ต้นกล้าว่ายน้ำได้เก่งมาก"', options: ['ต้นกล้า', 'ว่ายน้ำ', 'ได้', 'เก่งมาก'], ans: 2, exp: '"ได้" อยู่หลังคำกริยา "ว่ายน้ำ" เพื่อบอกความสามารถ' },
+                { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "พวกเราเคยไปเที่ยวสวนสัตว์"', options: ['พวกเรา', 'เคย', 'ไป', 'สวนสัตว์'], ans: 1, exp: '"เคย" เป็นคำกริยาช่วย บอกประสบการณ์ที่เกิดในอดีต' },
+                { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "ผู้ขับขี่ต้องสวมหมวกนิรภัย"', options: ['ผู้ขับขี่', 'ต้อง', 'สวม', 'หมวกนิรภัย'], ans: 1, exp: '"ต้อง" เป็นคำกริยาช่วย บอกความจำเป็นที่ต้องปฏิบัติ' },
+                { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "สัตว์ป่าย่อมรักอิสระ"', options: ['สัตว์ป่า', 'ย่อม', 'รัก', 'อิสระ'], ans: 1, exp: '"ย่อม" เป็นคำกริยาช่วย แสดงความเป็นจริงตามธรรมชาติ' }
+            ]
+        },
+        {
+            id: 3,
+            title: 'คดีที่ 3: แยกแยะผู้ต้องสงสัย',
+            desc: 'แยกให้ออกระหว่าง "คำกริยาช่วย" และ "คำกริยาหลัก" ในสำนวนคดี',
+            difficulty: '⭐⭐ ปานกลาง',
+            qCount: 5,
+            maxScore: 50,
+            reward: 'เหรียญนักวิเคราะห์',
+            badgeId: 'analyst',
+            questions: [
+                { q: 'ในประโยค "นกน้อยกำลังบินกลับรัง" คำใดคือ "คำกริยาหลัก"', options: ['นกน้อย', 'กำลัง', 'บิน', 'รัง'], ans: 2, exp: '"บิน" เป็นคำกริยาหลัก ส่วน "กำลัง" เป็นคำกริยาช่วย' },
+                { q: 'ในประโยค "ฉันได้อ่านนิทานเรื่องนี้แล้ว" คำใดคือ "คำกริยาหลัก"', options: ['ฉัน', 'ได้', 'อ่าน', 'นิทาน'], ans: 2, exp: '"อ่าน" เป็นกริยาหลัก ส่วน "ได้" เป็นคำกริยาช่วยบอกการกระทำเสร็จแล้ว' },
+                { q: 'ในประโยค "เด็กดีควรเชื่อฟังพ่อแม่" คำใดคือ "คำกริยาหลัก"', options: ['เด็กดี', 'ควร', 'เชื่อฟัง', 'พ่อแม่'], ans: 2, exp: '"เชื่อฟัง" เป็นคำกริยาหลัก ส่วน "ควร" เป็นคำกริยาช่วย' },
+                { q: 'ประโยคใดมีคำว่า "ได้" ทำหน้าที่เป็น "คำกริยาหลัก"', options: ['ฉันยกกล่องนี้ได้', 'น้องได้ของขวัญวันเกิด', 'พี่ได้ไปเที่ยวทะเลแล้ว', 'เขาวิ่งเร็วได้'], ans: 1, exp: '"น้องได้ของขวัญ" คำว่า "ได้" แปลว่าได้รับ จึงเป็นคำกริยาหลัก' },
+                { q: 'ในประโยค "เขาอาจลืมเอาร่มมา" คู่ใดเรียงลำดับ "กริยาช่วย + กริยาหลัก" ได้ถูกต้อง', options: ['เขา + อาจ', 'อาจ + ลืม', 'ลืม + เอา', 'เอา + มา'], ans: 1, exp: '"อาจ" เป็นคำกริยาช่วย และ "ลืม" เป็นคำกริยาหลัก' }
+            ]
+        },
+        {
+            id: 4,
+            title: 'คดีที่ 4: ไขรหัสหน้าที่คำ',
+            desc: 'ถอดรหัสว่าคำกริยาช่วยในประโยคทำหน้าที่บอกความหมายด้านใด',
+            difficulty: '⭐⭐⭐ ท้าทาย',
+            qCount: 5,
+            maxScore: 50,
+            reward: 'เหรียญผู้ไขรหัส',
+            badgeId: 'decoder',
+            questions: [
+                { q: 'คำว่า "ต้อง" ในประโยค "เราต้องแปรงฟันก่อนนอน" ทำหน้าที่ใด', options: ['บอกความจำเป็น', 'บอกความต้องการ', 'บอกการคาดคะเน', 'บอกอดีต'], ans: 0, exp: '"ต้อง" บอกความจำเป็นหรือหน้าที่ที่ต้องปฏิบัติ' },
+                { q: 'คำว่า "อาจ" ในประโยค "เย็นนี้คุณปู่อาจมาเยี่ยม" ทำหน้าที่ใด', options: ['บอกความจำเป็น', 'บอกความเป็นไปได้/คาดคะเน', 'บอกความต้องการ', 'บอกความสามารถ'], ans: 1, exp: '"อาจ" ใช้แสดงการคาดคะเนหรือความเป็นไปได้ที่ไม่แน่นอน' },
+                { q: 'คำว่า "ได้" ในประโยค "ปิ่นโตดีดกีตาร์ได้ไพเราะ" ทำหน้าที่ใด', options: ['บอกความสามารถ', 'บอกความจำเป็น', 'บอกความต้องการ', 'บอกอนาคต'], ans: 0, exp: '"ได้" ที่ตามหลังกริยา "ดีดกีตาร์" บอกถึงความสามารถ' },
+                { q: 'คำว่า "อยาก" ในประโยค "ขุนเขาอยากเป็นนักบินอวกาศ" ทำหน้าที่ใด', options: ['บอกเวลา', 'บอกความต้องการ', 'บอกข้อควรปฏิบัติ', 'บอกการคาดคะเน'], ans: 1, exp: '"อยาก" ใช้แสดงความต้องการหรือความปรารถนา' },
+                { q: 'คำว่า "เคย" ในประโยค "คุณตาเคยเป็นครูสอนภาษาไทย" ทำหน้าที่ใด', options: ['บอกเหตุการณ์ในอดีต', 'บอกอนาคต', 'บอกความจำเป็น', 'บอกความเป็นไปได้'], ans: 0, exp: '"เคย" บอกประสบการณ์หรือเหตุการณ์ที่เกิดขึ้นแล้วในอดีต' }
+            ]
+        },
+        {
+            id: 5,
+            title: 'คดีที่ 5: สืบสวนประโยคปริศนา',
+            desc: 'วิเคราะห์บริบทของประโยคอย่างละเอียดเพื่อหาข้อสรุปที่แม่นยำ',
+            difficulty: '⭐⭐⭐ ท้าทาย',
+            qCount: 5,
+            maxScore: 50,
+            reward: 'เข็มกลัดยอดนักสืบ',
+            badgeId: 'decoder',
+            questions: [
+                { q: 'ประโยคใดมี "คำกริยาช่วย" อยู่ภายในประโยค', options: ['สุนัขเห่าเสียงดัง', 'ชาวนาปลูกข้าวในนา', 'พี่สาวกำลังจัดกระเป๋า', 'คุณพ่อซ่อมจักรยาน'], ans: 2, exp: '"กำลัง" ในประโยค "พี่สาวกำลังจัดกระเป๋า" เป็นคำกริยาช่วย' },
+                { q: 'หากตัดคำว่า "จะ" ออกจากประโยค "ฉันจะไปห้องสมุด" ความหมายเปลี่ยนอย่างไร', options: ['เปลี่ยนจากอนาคตเป็นบอกเล่าทั่วไป', 'เปลี่ยนเป็นคำถาม', 'เปลี่ยนเป็นความสามารถ', 'ความหมายไม่เปลี่ยนเลย'], ans: 0, exp: 'เมื่อตัด "จะ" ออก จะไม่ระบุเวลาว่ากำลังจะเกิดขึ้นในอนาคต' },
+                { q: 'ประโยคใดใช้คำกริยาช่วยบอก "ข้อควรปฏิบัติ" ได้เหมาะสมที่สุด', options: ['เราควรทิ้งขยะลงถัง', 'เราอยากทิ้งขยะลงถัง', 'เราเคยทิ้งขยะลงถัง', 'เราอาจทิ้งขยะลงถัง'], ans: 0, exp: '"ควร" ใช้แนะนำสิ่งที่เหมาะสมและควรปฏิบัติ' },
+                { q: 'ข้อใด "ไม่มี" คำกริยาช่วยอยู่ในประโยค', options: ['เขาคงถึงบ้านแล้ว', 'เธอต้องพักผ่อนให้เพียงพอ', 'นกบินอยู่บนท้องฟ้า', 'ฉันอยากวาดภาพระบายสี'], ans: 2, exp: '"นกบินอยู่บนท้องฟ้า" ไม่มีคำกริยาช่วย ("บิน" เป็นกริยาหลัก)' },
+                { q: 'ในประโยค "ฝนคงจะตกหนัก" มีคำกริยาช่วยกี่คำ', options: ['1 คำ', '2 คำ (คง, จะ)', '3 คำ', 'ไม่มีเลย'], ans: 1, exp: 'มีคำกริยาช่วยซ้อนกัน 2 คำ คือ "คง" (คาดคะเน) และ "จะ" (อนาคต) ขยายคำว่า "ตก"' }
+            ]
+        },
+        {
+            id: 6,
+            title: 'คดีที่ 6: คดีสุดท้าย ปรมาจารย์คำกริยาช่วย',
+            desc: 'บททดสอบขั้นสูงสุดของ Detective Academy รวมทุกทักษะการสืบสวน!',
+            difficulty: '⭐⭐⭐⭐ ระดับปรมาจารย์',
+            qCount: 6,
+            maxScore: 60,
+            reward: 'เหรียญนักสืบยอดเยี่ยม',
+            badgeId: 'master',
+            questions: [
+                { q: 'ข้อใดกล่าว "ถูกต้อง" เกี่ยวกับคำกริยานุเคราะห์', options: ['ใช้ขยายคำนามเท่านั้น', 'ใช้ประกอบคำกริยาอื่นเพื่อช่วยบอกความหมายเพิ่ม', 'ต้องอยู่ท้ายประโยคเสมอ', 'เป็นคำที่แสดงการกระทำหลัก'], ans: 1, exp: 'คำกริยานุเคราะห์ใช้ประกอบคำกริยาอื่นเพื่อขยายความหมาย เช่น เวลา ความจำเป็น ความสามารถ' },
+                { q: 'ประโยคใดใช้คำว่า "กำลัง" ได้ถูกต้องตามหลักภาษา', options: ['เมื่อวานฉันกำลังไปเที่ยว', 'พรุ่งนี้เขากำลังจะมา', 'ขณะนี้นักเรียนกำลังเข้าแถว', 'ปีที่แล้วน้องกำลังเกิด'], ans: 2, exp: '"กำลัง" ใช้กับเหตุการณ์ที่ดำเนินอยู่ในปัจจุบัน (ขณะนี้)' },
+                { q: 'ข้อใดมีคำกริยาช่วยบอก "ความสามารถ"', options: ['น้องอ่านหนังสือออกเสียงได้', 'น้องได้สมุดเล่มใหม่', 'น้องได้ไปโรงเรียนแล้ว', 'น้องอยากได้ตุ๊กตา'], ans: 0, exp: '"อ่านหนังสือออกเสียงได้" คำว่า "ได้" บอกความสามารถในการอ่าน' },
+                { q: 'ประโยค "ใครๆ ย่อมรักบ้านเกิดของตนเอง" คำว่า "ย่อม" มีความหมายใกล้เคียงข้อใด', options: ['เป็นธรรมดา/เป็นเรื่องปกติ', 'ไม่แน่ใจ', 'บังคับให้ทำ', 'ทำเสร็จแล้ว'], ans: 0, exp: '"ย่อม" เป็นคำกริยาช่วยบอกความเป็นจริงตามธรรมดา' },
+                { q: 'ประโยคใดใช้คำกริยาช่วย "ผิด" ความหมาย', options: ['ฉันเคยไปทะเลเมื่อปีก่อน', 'เราควรพูดจาไพเราะ', 'เมื่อวานนี้ฉันจะไปตลาด', 'พรุ่งนี้ฝนอาจจะตก'], ans: 2, exp: '"เมื่อวานนี้" เป็นอดีต ไม่ควรใช้คู่กับคำว่า "จะ" ที่บอกอนาคต' },
+                { q: 'หากต้องการชวนเพื่อนให้ทำสิ่งที่ดีควรใช้คำกริยาช่วยใด', options: ['ควร', 'เคย', 'อาจ', 'คง'], ans: 0, exp: '"ควร" ใช้แนะนำชักชวนให้ปฏิบัติในสิ่งที่เหมาะสม' }
+            ]
+        }
+    ];
+
+    // คลังข้อสอบห้องสอบสวน 42 ข้อ (ไม่ซ้ำกัน ครอบคลุมทุกมิติ ป.3-4)
+    const INTERROGATION_BANK = [
+        { q: 'ข้อใดเป็นคำกริยาช่วยในประโยค "น้องกำลังวิ่ง"', options: ['น้อง', 'กำลัง', 'วิ่ง'], ans: 1, hint: 'คำที่บอกว่าการวิ่งกำลังเกิดขึ้นอยู่ในตอนนี้', exp: '"กำลัง" เป็นคำกริยาช่วย ส่วน "วิ่ง" เป็นคำกริยาหลัก' },
+        { q: 'คำใดแสดง "ความจำเป็น" ที่ต้องปฏิบัติ', options: ['ต้อง', 'อยาก', 'เคย'], ans: 0, hint: 'คำที่ใช้เมื่อเป็นหน้าที่ที่หลีกเลี่ยงไม่ได้', exp: '"ต้อง" ใช้แสดงความจำเป็น เช่น นักเรียนต้องทำการบ้าน' },
+        { q: 'ประโยคใดมีคำกริยาช่วย', options: ['แมวกินปลา', 'น้องกำลังอ่านหนังสือ', 'พ่อปลูกต้นไม้'], ans: 1, hint: 'มองหาคำว่า "กำลัง" ที่ช่วยขยายกริยา', exp: 'ประโยค "น้องกำลังอ่านหนังสือ" มีคำว่า "กำลัง" เป็นคำกริยาช่วย' },
+        { q: 'ในประโยค "ฉันจะไปเที่ยว" คำใดเป็นคำกริยาหลัก', options: ['ฉัน', 'จะ', 'ไป'], ans: 2, hint: 'คำที่บอกการกระทำหลักของการเดินทาง', exp: '"ไป" เป็นคำกริยาหลัก ส่วน "จะ" เป็นคำกริยาช่วยบอกอนาคต' },
+        { q: 'คำกริยาช่วยในประโยค "พรุ่งนี้ฝนอาจจะตก" คือคำใด', options: ['พรุ่งนี้', 'อาจจะ', 'ตก'], ans: 1, hint: 'คำที่บอกการคาดคะเนว่าไม่แน่ใจ', exp: '"อาจจะ" เป็นคำกริยาช่วยแสดงการคาดคะเน' },
+        { q: 'คำว่า "เคย" ในประโยค "ฉันเคยกินทุเรียน" บอกความหมายใด', options: ['ประสบการณ์ในอดีต', 'ความตั้งใจในอนาคต', 'ความจำเป็น'], ans: 0, hint: 'เหตุการณ์ที่ผ่านไปแล้วในอดีต', exp: '"เคย" บอกการกระทำที่เกิดขึ้นมาแล้วในอดีต' },
+        { q: 'ในประโยค "เด็กๆ ควรดื่มนมทุกวัน" คำใดเป็นคำกริยาช่วย', options: ['เด็กๆ', 'ควร', 'ดื่ม'], ans: 1, hint: 'คำที่บอกข้อแนะนำที่เหมาะสม', exp: '"ควร" เป็นคำกริยาช่วยบอกข้อควรปฏิบัติ' },
+        { q: 'ประโยคใดไม่มีคำกริยาช่วย', options: ['พี่กำลังล้างจาน', 'น้องวาดรูปสวย', 'ฉันอยากไปสวนสนุก'], ans: 1, hint: 'ประโยคที่มีคำกริยาหลักเพียงคำเดียวโดดๆ', exp: '"น้องวาดรูปสวย" ไม่มีคำกริยาช่วย ("วาด" เป็นกริยาหลัก)' },
+        { q: 'คำว่า "อยาก" ในประโยค "ปูเป้อยากเลี้ยงแมว" บอกความหมายใด', options: ['ความต้องการ', 'ความสามารถ', 'การคาดคะเน'], ans: 0, hint: 'สิ่งที่ปรารถนาในใจ', exp: '"อยาก" เป็นคำกริยาช่วยบอกความต้องการ' },
+        { q: 'ในประโยค "เขาคงหลับไปแล้ว" คำว่า "คง" ทำหน้าที่อะไร', options: ['คาดคะเน', 'บังคับ', 'บอกความสามารถ'], ans: 0, hint: 'เดาจากเหตุการณ์แวดล้อม', exp: '"คง" เป็นคำกริยาช่วยแสดงการคาดคะเน' },
+        { q: 'ข้อใดใช้คำว่า "ได้" เป็นคำกริยาช่วยบอกความสามารถ', options: ['ฉันได้เงินค่าขนม', 'นกแก้วพูดได้', 'แม่ได้จดหมายจากยาย'], ans: 1, hint: 'คำว่า "ได้" อยู่หลังคำกริยาหลัก', exp: '"นกแก้วพูดได้" คำว่า "ได้" ขยาย "พูด" เพื่อบอกความสามารถ' },
+        { q: 'คำกริยาหลักในประโยค "คุณครูต้องตรวจการบ้าน" คือคำใด', options: ['คุณครู', 'ต้อง', 'ตรวจ'], ans: 2, hint: 'การกระทำที่คุณครูทำกับสมุดการบ้าน', exp: '"ตรวจ" เป็นคำกริยาหลัก ส่วน "ต้อง" เป็นคำกริยาช่วย' },
+        { q: 'ประโยคใดใช้คำกริยาช่วยบอกเหตุการณ์ในอนาคต', options: ['ฉันจะไปเยี่ยมคุณย่า', 'ฉันเคยไปเยี่ยมคุณย่า', 'ฉันกำลังเยี่ยมคุณย่า'], ans: 0, hint: 'เหตุการณ์ที่ยังไม่เกิดขึ้น', exp: '"จะ" ใช้บอกเหตุการณ์ที่จะเกิดในอนาคต' },
+        { q: 'คำว่า "ย่อม" ในประโยค "คนดีย่อมมีคนรัก" หมายถึงข้อใด', options: ['เป็นเรื่องธรรมดา', 'ไม่แน่นอน', 'กำลังเกิดขึ้น'], ans: 0, hint: 'ความจริงตามธรรมชาติ', exp: '"ย่อม" บอกความเป็นจริงตามธรรมชาติหรือเรื่องปกติ' },
+        { q: 'ในประโยค "เราควรประหยัดน้ำและไฟ" คำกริยาหลักคือคำใด', options: ['ควร', 'ประหยัด', 'น้ำและไฟ'], ans: 1, hint: 'คำที่ตามหลังคำกริยาช่วย "ควร"', exp: '"ประหยัด" เป็นคำกริยาหลัก ส่วน "ควร" เป็นคำกริยาช่วย' },
+        { q: 'เติมคำกริยาช่วย: "กบกระโดด ______ สูงมาก"', options: ['ได้', 'จะ', 'กำลัง'], ans: 0, hint: 'บอกความสามารถของกบ', exp: '"กบกระโดดได้สูงมาก" ใช้ "ได้" บอกความสามารถ' },
+        { q: 'เติมคำกริยาช่วย: "ขณะนี้รถไฟ ______ แล่นเข้าสู่สถานี"', options: ['กำลัง', 'เคย', 'อยาก'], ans: 0, hint: 'มีคำว่า "ขณะนี้" บอกเวลาปัจจุบัน', exp: '"กำลัง" ใช้กับเหตุการณ์ที่ดำเนินอยู่ในขณะนี้' },
+        { q: 'เติมคำกริยาช่วย: "เรา ______ ข้ามถนนตรงทางม้าลาย"', options: ['ควร', 'เคย', 'อาจ'], ans: 0, hint: 'เป็นข้อปฏิบัติที่ปลอดภัยและเหมาะสม', exp: '"ควร" ใช้บอกข้อควรปฏิบัติ' },
+        { q: 'ประโยค "ฉันได้ยินเสียงนกร้อง" คำใดเป็นคำกริยาช่วย', options: ['ได้', 'ยิน', 'ร้อง'], ans: 0, hint: 'อยู่หน้าคำกริยา "ยิน"', exp: '"ได้" เป็นคำกริยาช่วยประกอบคำว่า "ยิน"' },
+        { q: 'ในประโยค "คุณพ่อกำลังซ่อมหลังคา" หากตัดคำกริยาช่วยออกจะได้ประโยคใด', options: ['คุณพ่อซ่อมหลังคา', 'คุณพ่อกำลังหลังคา', 'ซ่อมหลังคา'], ans: 0, hint: 'ตัดคำว่า "กำลัง" ออกไป', exp: 'เมื่อตัด "กำลัง" ออก จะเหลือ "คุณพ่อซ่อมหลังคา"' },
+        { q: 'ข้อใดเป็นคำกริยานุเคราะห์ทั้งหมด', options: ['จะ, กำลัง, ต้อง', 'วิ่ง, เดิน, นั่ง', 'บ้าน, โรงเรียน, วัด'], ans: 0, hint: 'กลุ่มคำที่ทำหน้าที่ช่วยกริยา', exp: '"จะ, กำลัง, ต้อง" ล้วนเป็นคำกริยานุเคราะห์ (คำกริยาช่วย)' },
+        { q: 'ในประโยค "ต้นไม้กำลังออกดอก" คำกริยาหลักคือคำใด', options: ['กำลัง', 'ออก', 'ดอก'], ans: 1, hint: 'คำที่อยู่หลัง "กำลัง"', exp: '"ออก" เป็นคำกริยาหลัก ("ออกดอก")' },
+        { q: 'คำกริยาช่วยใดบอก "ความปรารถนาหรือความต้องการ"', options: ['อยาก', 'คง', 'ย่อม'], ans: 0, hint: 'ความรู้สึกอยากทำสิ่งใดสิ่งหนึ่ง', exp: '"อยาก" บอกความต้องการ' },
+        { q: 'ในประโยค "สุดาเคยชนะการประกวดวาดภาพ" คำใดคือคำกริยาช่วย', options: ['สุดา', 'เคย', 'ชนะ'], ans: 1, hint: 'บอกเรื่องที่เกิดในอดีต', exp: '"เคย" เป็นคำกริยาช่วย ขยาย "ชนะ"' },
+        { q: 'ประโยคใดมีคำกริยาช่วยอยู่ "ท้าย" คำกริยาหลัก', options: ['ฉันจะนอน', 'น้องเขียนหนังสือได้', 'เขากำลังกิน'], ans: 1, hint: 'สังเกตตำแหน่งของคำว่า "ได้"', exp: '"น้องเขียนหนังสือได้" คำว่า "ได้" อยู่หลังกริยา "เขียนหนังสือ"' },
+        { q: 'คำว่า "ต้อง" ในประโยค "ผู้ป่วยต้องกินยาตรงเวลา" บอกความหมายใด', options: ['ความจำเป็น', 'ความสนุกสนาน', 'การคาดเดา'], ans: 0, hint: 'ถ้าไม่กินยาจะไม่หายป่วย', exp: '"ต้อง" แสดงความจำเป็น' },
+        { q: 'ข้อใดไม่ใช่คำกริยาช่วยในประโยค "แมวตัวนั้นคงหิวข้าว"', options: ['คง', 'หิว', 'ไม่มีข้อถูก'], ans: 1, hint: 'คำไหนคืออาการความรู้สึกหลักของแมว', exp: '"หิว" เป็นคำกริยาหลัก ส่วน "คง" เป็นคำกริยาช่วย' },
+        { q: 'ประโยคใดแสดงการคาดคะเน', options: ['พี่คงถึงโรงเรียนแล้ว', 'พี่ไปโรงเรียน', 'พี่กำลังเดิน'], ans: 0, hint: 'มีคำว่า "คง"', exp: '"คง" แสดงการคาดคะเนว่าน่าจะถึงแล้ว' },
+        { q: 'ในประโยค "ลูกเสือต้องช่วยเหลือผู้อื่น" คำกริยาหลักคือคำใด', options: ['ลูกเสือ', 'ต้อง', 'ช่วยเหลือ'], ans: 2, hint: 'การกระทำที่ลูกเสือปฏิบัติ', exp: '"ช่วยเหลือ" เป็นคำกริยาหลัก' },
+        { q: 'คำว่า "จะ" ในประโยค "เมฆดำลอยมา ฝนจะตกแล้ว" บอกความหมายใด', options: ['เหตุการณ์ที่กำลังจะเกิดในไม่ช้า', 'เหตุการณ์เมื่อวาน', 'ความสามารถ'], ans: 0, hint: 'บอกเวลาอันใกล้ในอนาคต', exp: '"จะ" บอกเหตุการณ์ที่จะเกิดขึ้น' },
+        { q: 'ประโยคใดใช้คำว่า "ได้" เป็นคำกริยาหลัก (ไม่ใช่คำกริยาช่วย)', options: ['ฉันได้เหรียญทอง', 'ฉันวิ่งได้เร็ว', 'ฉันได้ฟังเพลงแล้ว'], ans: 0, hint: 'คำว่า "ได้" แปลว่า ได้รับ', exp: '"ฉันได้เหรียญทอง" คำว่า "ได้" เป็นกริยาหลัก แปลว่าได้รับ' },
+        { q: 'ในประโยค "พวกเราอยากไปทัศนศึกษา" คำใดเป็นคำกริยาช่วย', options: ['พวกเรา', 'อยาก', 'ไป'], ans: 1, hint: 'คำที่บอกความต้องการ', exp: '"อยาก" เป็นคำกริยาช่วย ส่วน "ไป" เป็นกริยาหลัก' },
+        { q: 'คำกริยาช่วยในประโยค "คุณตาอ่านหนังสือพิมพ์ได้โดยไม่ใส่แว่น" คือคำใด', options: ['อ่าน', 'ได้', 'ใส่'], ans: 1, hint: 'บอกความสามารถของคุณตา', exp: '"ได้" เป็นคำกริยาช่วยบอกความสามารถ' },
+        { q: 'ข้อใดเติมคำกริยาช่วยบอก "ข้อควรปฏิบัติ" ได้ถูกต้อง: "เรา ___ รักษาความสะอาด"', options: ['ควร', 'เคย', 'อาจ'], ans: 0, hint: 'เป็นสิ่งที่ดีที่ทุกคนควรทำ', exp: '"ควร" ใช้บอกสิ่งที่เหมาะสมควรปฏิบัติ' },
+        { q: 'ในประโยค "นกกำลังสร้างรังบนต้นไม้" คำใดเป็นคำกริยาช่วย', options: ['กำลัง', 'สร้าง', 'บน'], ans: 0, hint: 'บอกว่าทำอยู่ในปัจจุบัน', exp: '"กำลัง" เป็นคำกริยาช่วย' },
+        { q: 'ประโยค "ฉันเคยไปจังหวัดภูเก็ต" หากเปลี่ยนเป็นอนาคตควรใช้คำใดแทน "เคย"', options: ['จะ', 'กำลัง', 'ต้อง'], ans: 0, hint: 'คำที่บอกอนาคต', exp: 'เปลี่ยน "เคย" เป็น "จะ" → ฉันจะไปจังหวัดภูเก็ต' },
+        { q: 'คำใดทำหน้าที่ขยายคำกริยาหลักในประโยค "เขาอาจไม่มาวันนี้"', options: ['เขา', 'อาจ', 'วันนี้'], ans: 1, hint: 'คำที่บอกความไม่แน่นอน', exp: '"อาจ" เป็นคำกริยาช่วย' },
+        { q: 'ในประโยค "ปลาว่ายน้ำได้คล่องแคล่ว" คำกริยาหลักคือคำใด', options: ['ปลา', 'ว่ายน้ำ', 'ได้'], ans: 1, hint: 'การเคลื่อนที่ของปลาในน้ำ', exp: '"ว่ายน้ำ" เป็นคำกริยาหลัก ส่วน "ได้" เป็นคำกริยาช่วย' },
+        { q: 'ข้อใดมีทั้งคำกริยาช่วยและคำกริยาหลักเรียงติดกัน', options: ['กำลังเดิน', 'บ้านสวย', 'ดอกไม้หอม'], ans: 0, hint: 'กริยาช่วย + กริยาหลัก', exp: '"กำลัง" (กริยาช่วย) + "เดิน" (กริยาหลัก)' },
+        { q: 'ในประโยค "นักเรียนต้องเข้าแถวเคารพธงชาติ" คำว่า "ต้อง" อยู่หน้าคำใด', options: ['นักเรียน', 'เข้าแถว', 'ธงชาติ'], ans: 1, hint: 'คำกริยาช่วยวางหน้าคำกริยาหลัก', exp: '"ต้อง" วางหน้าคำกริยาหลัก "เข้าแถว"' },
+        { q: 'ประโยคใดมีความหมายว่า "ไม่แน่ใจว่าเพื่อนจะมาหรือไม่"', options: ['เพื่อนอาจจะมา', 'เพื่อนต้องมา', 'เพื่อนเคยมา'], ans: 0, hint: 'ใช้คำที่บอกความไม่แน่นอน', exp: '"อาจจะ" แสดงความไม่แน่นอนหรือการคาดคะเน' },
+        { q: 'เหตุใดเราจึงต้องเรียนรู้เรื่องคำกริยาช่วย', options: ['เพื่อให้สื่อสารความหมายได้ชัดเจนขึ้น', 'เพื่อเขียนตัวอักษรให้ใหญ่ขึ้น', 'เพื่อนับจำนวนคำนาม'], ans: 0, hint: 'ประโยชน์ของการใช้คำขยายกริยา', exp: 'คำกริยาช่วยช่วยให้ประโยคสื่อความหมายเรื่องเวลา ความจำเป็น และความรู้สึกได้ชัดเจน' }
+    ];
+
+    // คลังข้อมูลสำหรับห้องทดลองเบาะแส (4 กิจกรรม)
+    const LAB_DATA = {
+        // กิจกรรม 1: แว่นขยายค้นหาคำ (คลิกคำกริยาช่วยในประโยค)
+        act1: [
+            { words: ['คุณแม่', 'กำลัง', 'ทำ', 'อาหารเย็น'], auxIndex: 1, exp: '"กำลัง" เป็นคำกริยาช่วย บอกการกระทำที่ดำเนินอยู่ในปัจจุบัน' },
+            { words: ['นักเรียน', 'ต้อง', 'ส่ง', 'การบ้าน', 'ตรงเวลา'], auxIndex: 1, exp: '"ต้อง" เป็นคำกริยาช่วย บอกความจำเป็นที่ต้องปฏิบัติ' },
+            { words: ['พรุ่งนี้', 'ฉัน', 'จะ', 'ไป', 'สวนสัตว์'], auxIndex: 2, exp: '"จะ" เป็นคำกริยาช่วย บอกเหตุการณ์ที่จะเกิดขึ้นในอนาคต' },
+            { words: ['พี่ชาย', 'ของฉัน', 'ว่ายน้ำ', 'ได้', 'เก่งมาก'], auxIndex: 3, exp: '"ได้" เป็นคำกริยาช่วย อยู่หลังกริยา "ว่ายน้ำ" เพื่อบอกความสามารถ' },
+            { words: ['คุณตา', 'เคย', 'เป็น', 'นักกีฬา', 'วิ่ง'], auxIndex: 1, exp: '"เคย" เป็นคำกริยาช่วย บอกประสบการณ์ในอดีต' },
+            { words: ['เรา', 'ควร', 'ช่วยเหลือ', 'ผู้ที่', 'เดือดร้อน'], auxIndex: 1, exp: '"ควร" เป็นคำกริยาช่วย บอกข้อควรปฏิบัติที่เหมาะสม' },
+            { words: ['เย็นนี้', 'ฝน', 'อาจ', 'ตก', 'หนัก'], auxIndex: 2, exp: '"อาจ" เป็นคำกริยาช่วย บอกการคาดคะเนหรือความเป็นไปได้' },
+            { words: ['น้องสาว', 'อยาก', 'กิน', 'ขนมเค้ก'], auxIndex: 1, exp: '"อยาก" เป็นคำกริยาช่วย บอกความต้องการ' }
+        ],
+        // กิจกรรม 2: แยกแฟ้มคำ (กริยาช่วย vs กริยาหลัก)
+        act2Sets: [
+            [
+                { word: 'กำลัง', type: 'aux', exp: '"กำลัง" เป็นคำกริยาช่วย บอกเวลาปัจจุบัน' },
+                { word: 'วิ่ง', type: 'main', exp: '"วิ่ง" เป็นคำกริยาหลัก แสดงการเคลื่อนไหว' },
+                { word: 'ต้อง', type: 'aux', exp: '"ต้อง" เป็นคำกริยาช่วย บอกความจำเป็น' },
+                { word: 'อ่าน', type: 'main', exp: '"อ่าน" เป็นคำกริยาหลัก แสดงการกระทำ' },
+                { word: 'ควร', type: 'aux', exp: '"ควร" เป็นคำกริยาช่วย บอกข้อควรปฏิบัติ' },
+                { word: 'เขียน', type: 'main', exp: '"เขียน" เป็นคำกริยาหลัก แสดงการกระทำ' }
+            ],
+            [
+                { word: 'จะ', type: 'aux', exp: '"จะ" เป็นคำกริยาช่วย บอกอนาคต' },
+                { word: 'กระโดด', type: 'main', exp: '"กระโดด" เป็นคำกริยาหลัก แสดงอาการ' },
+                { word: 'อยาก', type: 'aux', exp: '"อยาก" เป็นคำกริยาช่วย บอกความต้องการ' },
+                { word: 'กิน', type: 'main', exp: '"กิน" เป็นคำกริยาหลัก แสดงการกระทำ' },
+                { word: 'เคย', type: 'aux', exp: '"เคย" เป็นคำกริยาช่วย บอกอดีต' },
+                { word: 'วาด', type: 'main', exp: '"วาด" เป็นคำกริยาหลัก แสดงการกระทำ' }
+            ]
+        ],
+        // กิจกรรม 3: วิเคราะห์หน้าที่ (จับคู่คำกริยาช่วยกับหน้าที่)
+        act3Sets: [
+            [
+                { word: 'กำลัง', role: 'บอกการกระทำที่กำลังทำอยู่' },
+                { word: 'ต้อง', role: 'บอกความจำเป็นที่ต้องปฏิบัติ' },
+                { word: 'อยาก', role: 'บอกความต้องการในใจ' },
+                { word: 'อาจ', role: 'บอกการคาดคะเนที่ไม่แน่ใจ' }
+            ],
+            [
+                { word: 'จะ', role: 'บอกเหตุการณ์ที่จะเกิดในอนาคต' },
+                { word: 'เคย', role: 'บอกประสบการณ์ที่ผ่านมาในอดีต' },
+                { word: 'ควร', role: 'บอกข้อควรปฏิบัติที่เหมาะสม' },
+                { word: 'คง', role: 'บอกการคาดคะเนอย่างมีเหตุผล' }
+            ]
+        ],
+        // กิจกรรม 4: ตรวจสอบหลักฐาน (คำที่ไฮไลต์เป็นคำกริยาช่วยหรือไม่ ต้องดูบริบท!)
+        act4: [
+            { before: 'ฉัน', target: 'ได้', after: 'รางวัลชนะเลิศ', isAux: false, exp: 'ไม่ใช่คำกริยาช่วย! ในประโยคนี้ "ได้" แปลว่า "ได้รับ" จึงทำหน้าที่เป็นคำกริยาหลัก' },
+            { before: 'น้องขี่จักรยานสองล้อ', target: 'ได้', after: 'แล้ว', isAux: true, exp: 'ใช่! เป็นคำกริยาช่วย เพราะขยายคำกริยา "ขี่" เพื่อบอกความสามารถ' },
+            { before: 'คุณแม่', target: 'กำลัง', after: 'รดน้ำต้นไม้', isAux: true, exp: 'ใช่! "กำลัง" ขยายคำกริยา "รดน้ำ" เพื่อบอกว่ากำลังทำอยู่ในขณะนี้' },
+            { before: 'นักกีฬาออก', target: 'กำลัง', after: 'กายทุกเช้า', isAux: false, exp: 'ไม่ใช่คำกริยาช่วย! คำว่า "ออกกำลังกาย" เป็นคำกริยาประสม ไม่ได้ทำหน้าที่ช่วยกริยา' },
+            { before: 'นักเรียน', target: 'ต้อง', after: 'แต่งกายเรียบร้อย', isAux: true, exp: 'ใช่! "ต้อง" เป็นคำกริยาช่วย ขยายคำว่า "แต่งกาย" เพื่อบอกความจำเป็น' },
+            { before: 'ผู้ร้าย', target: 'ต้อง', after: 'โทษจำคุก', isAux: false, exp: 'ไม่ใช่คำกริยาช่วย! ในบริบทนี้ "ต้องโทษ" หมายถึง ได้รับโทษ เป็นกริยาหลัก' },
+            { before: 'พรุ่งนี้คุณครู', target: 'จะ', after: 'เล่านิทานให้ฟัง', isAux: true, exp: 'ใช่! "จะ" เป็นคำกริยาช่วย ขยายคำว่า "เล่า" เพื่อบอกเวลาในอนาคต' },
+            { before: 'แก้วตา', target: 'อยาก', after: 'เป็นหมอรักษาคนไข้', isAux: true, exp: 'ใช่! "อยาก" เป็นคำกริยาช่วย ขยายคำว่า "เป็น" เพื่อบอกความต้องการ' }
+        ]
+    };
+
+    // ข้อมูลห้องรหัสลับ 3 เกม
+    const SECRET_DATA = {
+        // เกม 1: ถอดรหัสประโยค (4 ข้อ = รหัส 4 ตัว)
+        decode1: [
+            { sent: 'นักสืบที่ดี [ ___ ] สังเกตหลักฐานอย่างละเอียด', options: ['ควร', 'เคย', 'อยาก'], ans: 0, codeChar: '7', exp: '"ควร" บอกข้อควรปฏิบัติของนักสืบที่ดี ได้รหัสตัวแรกคือ 7' },
+            { sent: 'คนร้าย [ ___ ] หลบหนีไปทางประตูหลัง', options: ['คง', 'อยาก', 'ย่อม'], ans: 0, codeChar: '3', exp: '"คง" บอกการคาดคะเนจากร่องรอย ได้รหัสตัวที่สองคือ 3' },
+            { sent: 'ขณะนี้ตำรวจ [ ___ ] ปิดล้อมพื้นที่เกิดเหตุ', options: ['กำลัง', 'จะ', 'เคย'], ans: 0, codeChar: '9', exp: '"กำลัง" บอกเหตุการณ์ปัจจุบัน ได้รหัสตัวที่สามคือ 9' },
+            { sent: 'พวกเรา [ ___ ] ไขคดีนี้ให้สำเร็จแน่นอน!', options: ['จะ', 'เคย', 'อาจ'], ans: 0, codeChar: '5', exp: '"จะ" บอกความตั้งใจในอนาคต ได้รหัสตัวสุดท้ายคือ 5' }
+        ],
+        // เกม 3: เปิดตู้เซฟ (5 ข้อ = รหัส 5 หลัก)
+        safe5: [
+            { q: 'รหัสหลักที่ 1: คำใดเป็นคำกริยาช่วยบอกเวลาอนาคต?', options: ['จะ', 'เคย', 'ได้'], ans: 0, digit: '2', exp: '"จะ" บอกอนาคต ปลดล็อกรหัสหลักที่ 1: เลข 2' },
+            { q: 'รหัสหลักที่ 2: ในประโยค "นกบินได้" คำใดเป็นคำกริยาช่วย?', options: ['นก', 'บิน', 'ได้'], ans: 2, digit: '8', exp: '"ได้" บอกความสามารถ ปลดล็อกรหัสหลักที่ 2: เลข 8' },
+            { q: 'รหัสหลักที่ 3: คำใดแสดงความจำเป็นต้องทำ?', options: ['ต้อง', 'อยาก', 'อาจ'], ans: 0, digit: '4', exp: '"ต้อง" บอกความจำเป็น ปลดล็อกรหัสหลักที่ 3: เลข 4' },
+            { q: 'รหัสหลักที่ 4: ในประโยค "พ่อกำลังล้างรถ" คำใดเป็นคำกริยาหลัก?', options: ['กำลัง', 'ล้าง', 'รถ'], ans: 1, digit: '1', exp: '"ล้าง" เป็นคำกริยาหลัก ปลดล็อกรหัสหลักที่ 4: เลข 1' },
+            { q: 'รหัสหลักที่ 5: คำใดใช้บอกประสบการณ์ที่ผ่านมาในอดีต?', options: ['เคย', 'กำลัง', 'จะ'], ans: 0, digit: '6', exp: '"เคย" บอกประสบการณ์ในอดีต ปลดล็อกรหัสหลักที่ 5: เลข 6' }
+        ]
+    };
+
+    // =========================================================================
+    // 5. การจัดการสถานะและ LocalStorage
+    // =========================================================================
+    const STORAGE_KEY = 'detective_academy_aux_verb_v1';
+
+    const DEFAULT_STATE = {
+        xp: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        unlockedCase: 1,
+        completedCases: [], // array of case ids
+        caseScores: {},     // { 1: 50, ... }
+        badges: {
+            magnifier: false, // เหรียญแว่นขยาย
+            analyst: false,   // เหรียญนักวิเคราะห์
+            decoder: false,   // เหรียญผู้ไขรหัส
+            master: false     // เหรียญนักสืบยอดเยี่ยม
+        },
+        weakTopics: {},     // เก็บหัวข้อที่ตอบผิดเพื่อแนะนำทบทวน
+        activeCompanion: 'master'
+    };
+
+    let AppState = loadState();
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            const parsed = JSON.parse(raw);
+            return {
+                ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+                ...parsed,
+                badges: { ...DEFAULT_STATE.badges, ...(parsed.badges || {}) }
+            };
+        } catch (e) {
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
+        } catch (e) {
+            // ข้ามหากเบราว์เซอร์บล็อก storage
+        }
+        updateHeaderStats();
+    }
+
+    function resetProgress() {
+        SoundEngine.click();
+        showModal('ยืนยันการล้างแฟ้มข้อมูล', `
+            <p class="text-sm sm:text-base text-detective-navy mb-4">
+                คุณต้องการเริ่มต้นใหม่และรีเซ็ตคะแนน XP เหรียญรางวัล และความก้าวหน้าทั้งหมดใช่หรือไม่?
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl text-sm">ยกเลิก</button>
+                <button onclick="confirmResetProgress()" class="game-btn bg-detective-crimson text-white font-bold px-4 py-2 rounded-xl text-sm">ยืนยันรีเซ็ต</button>
+            </div>
+        `);
+    }
+
+    function confirmResetProgress() {
+        AppState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        closeModal();
+        SoundEngine.wrong();
+        setCompanion('master', 'normal', 'รีเซ็ตแฟ้มข้อมูลเรียบร้อยแล้ว! มาเริ่มต้นการผจญภัยครั้งใหม่กันเลย!');
+        navigateTo('hq');
+    }
+
+    function getRankInfo(xp) {
+        if (xp >= 400) return { level: 5, title: 'ระดับ 5: สุดยอดนักสืบภาษาไทย', nextXp: 500, pct: 100 };
+        if (xp >= 280) return { level: 4, title: 'ระดับ 4: นักสืบมืออาชีพ', nextXp: 400, pct: Math.min(100, ((xp - 280) / 120) * 100) };
+        if (xp >= 170) return { level: 3, title: 'ระดับ 3: นักสืบชำนาญการ', nextXp: 280, pct: Math.min(100, ((xp - 170) / 110) * 100) };
+        if (xp >= 80)  return { level: 2, title: 'ระดับ 2: นักสืบมือใหม่', nextXp: 170, pct: Math.min(100, ((xp - 80) / 90) * 100) };
+        return { level: 1, title: 'ระดับ 1: นักสืบฝึกหัด', nextXp: 80, pct: Math.min(100, (xp / 80) * 100) };
+    }
+
+    function updateHeaderStats() {
+        const rank = getRankInfo(AppState.xp);
+        document.getElementById('header-rank-title').textContent = rank.title;
+        document.getElementById('header-xp-bar').style.width = `${rank.pct}%`;
+        document.getElementById('header-xp-text').textContent = AppState.xp;
+
+        // ตรวจสอบการปลดล็อกเหรียญอัตโนมัติตามเกณฑ์
+        if (AppState.correctCount >= 5 && !AppState.badges.magnifier) unlockBadge('magnifier', 'เหรียญแว่นขยาย');
+        if (AppState.correctCount >= 15 && !AppState.badges.analyst) unlockBadge('analyst', 'เหรียญนักวิเคราะห์');
+        if (AppState.completedCases.length >= 6 && !AppState.badges.master) unlockBadge('master', 'เหรียญนักสืบยอดเยี่ยม');
+    }
+
+    function addXP(amount = 10) {
+        AppState.xp += amount;
+        AppState.correctCount += 1;
+        saveState();
+    }
+
+    function recordWrong(topic = 'การสังเกตคำกริยาช่วยในประโยค') {
+        AppState.wrongCount += 1;
+        AppState.weakTopics[topic] = (AppState.weakTopics[topic] || 0) + 1;
+        saveState();
+    }
+
+    function unlockBadge(badgeKey, badgeName) {
+        if (AppState.badges[badgeKey]) return;
+        AppState.badges[badgeKey] = true;
+        saveState();
+        SoundEngine.badge();
+        setCompanion('junior', 'happy', `สุดยอดไปเลย! คุณได้รับรางวัล "${badgeName}" เข้าคลังเกียรติยศแล้ว!`);
+    }
+
+    // =========================================================================
+    // 6. ระบบ Modal (แทนที่ alert/confirm ทั้งหมด)
+    // =========================================================================
+    function showModal(title, bodyHtml) {
+        const overlay = document.getElementById('modal-overlay');
+        const card = document.getElementById('modal-card');
+        card.innerHTML = `
+            <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-detective-brown/30">
+                <h3 class="text-base sm:text-lg font-extrabold text-detective-navy flex items-center gap-2">
+                    <span>🔎</span> ${title}
+                </h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-detective-brown text-white font-bold flex items-center justify-center hover:bg-detective-navy">✕</button>
+            </div>
+            <div>${bodyHtml}</div>
+        `;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+        const overlay = document.getElementById('modal-overlay');
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 7. ระบบเปลี่ยนหน้า SPA (8 เมนูหลัก)
+    // =========================================================================
+    let currentRoute = 'hq';
+
+    function navigateTo(route) {
+        SoundEngine.click();
+        currentRoute = route;
+
+        // อัปเดตสถานะปุ่มเมนู
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            const isActive = btn.getAttribute('data-nav') === route;
+            if (isActive) {
+                btn.classList.add('bg-detective-gold', 'text-detective-navy', 'shadow');
+                btn.classList.remove('text-detective-cream', 'hover:bg-slate-700/70');
+            } else {
+                btn.classList.remove('bg-detective-gold', 'text-detective-navy', 'shadow');
+                btn.classList.add('text-detective-cream', 'hover:bg-slate-700/70');
+            }
+        });
+
+        const vp = document.getElementById('main-viewport');
+        vp.innerHTML = '';
+
+        switch (route) {
+            case 'hq': renderHQ(vp); break;
+            case 'academy': renderAcademy(vp); break;
+            case 'cases': renderCases(vp); break;
+            case 'lab': renderLab(vp); break;
+            case 'interrogation': renderInterrogation(vp); break;
+            case 'secret': renderSecretRoom(vp); break;
+            case 'honors': renderHonors(vp); break;
+            case 'closed': renderClosedFiles(vp); break;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 1: สำนักงานนักสืบ (หน้าหลัก)
+    // -------------------------------------------------------------------------
+    function renderHQ(container) {
+        const rank = getRankInfo(AppState.xp);
+        const badgeCount = Object.values(AppState.badges).filter(Boolean).length;
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col justify-between p-3 sm:p-5 panel-enter overflow-hidden">
+                <!-- Banner ต้อนรับ -->
+                <div class="bg-detective-navy text-detective-cream rounded-2xl p-3 sm:p-4 border-2 border-detective-gold shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-center sm:text-left">
+                        <span class="inline-block bg-detective-gold text-detective-navy text-xs font-extrabold px-2.5 py-0.5 rounded-full mb-1">
+                            ภารกิจพิเศษ • ภาษาไทย ชั้น ป.3–4
+                        </span>
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-detective-gold">สำนักงานนักสืบไขคดีภาษาไทย</h2>
+                        <p class="text-xs sm:text-sm text-detective-cream/90 mt-0.5">
+                            "ทุกคำมีเบาะแส ทุกประโยคมีปริศนา มาร่วมไขคดีคำกริยาช่วยกันเถอะ!"
+                        </p>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="navigateTo('academy')" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5">
+                            <span>📚</span> เริ่มเรียนบทที่ 1
+                        </button>
+                        <button onclick="navigateTo('cases')" class="game-btn game-btn-teal text-white font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5">
+                            <span>📋</span> ลุยกระดานคดี
+                        </button>
+                    </div>
+                </div>
+
+                <!-- แสดงตัวละครนักสืบประจำสำนักงาน 3 ตัว -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 my-1">
+                    ${['master', 'junior', 'lab'].map(cid => {
+                        const c = CHARACTERS[cid];
+                        return `
+                        <div onclick="setCompanion('${cid}', 'happy')" class="cursor-pointer bg-white/90 hover:bg-amber-50 border-2 border-detective-brown/50 rounded-xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-center gap-2 transition shadow-xs">
+                            <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-detective-navy border-2 border-detective-gold shrink-0 overflow-hidden">
+                                ${getCharacterSVG(cid, 'happy')}
+                            </div>
+                            <div class="text-center sm:text-left min-w-0">
+                                <div class="font-extrabold text-xs sm:text-sm text-detective-navy truncate">${c.name}</div>
+                                <div class="text-[10px] sm:text-xs text-detective-brown truncate">${c.role}</div>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+
+                <!-- เมนูด่วนเข้าสู่ห้องปฏิบัติการทั้ง 6 โซน -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 flex-1 min-h-0">
+                    <button onclick="navigateTo('academy')" class="game-btn bg-amber-100 hover:bg-amber-200 border-2 border-detective-brown rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">📚</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">โรงเรียนนักสืบ</span>
+                        <span class="text-[10px] sm:text-xs text-detective-brown">บทเรียน 4 บทเข้าใจง่าย</span>
+                    </button>
+                    <button onclick="navigateTo('cases')" class="game-btn bg-sky-100 hover:bg-sky-200 border-2 border-sky-700 rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">📋</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">กระดานคดี (6 คดี)</span>
+                        <span class="text-[10px] sm:text-xs text-sky-900">ผ่านแล้ว ${AppState.completedCases.length}/6 คดี</span>
+                    </button>
+                    <button onclick="navigateTo('lab')" class="game-btn bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-700 rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">🔬</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">ห้องทดลองเบาะแส</span>
+                        <span class="text-[10px] sm:text-xs text-emerald-900">กิจกรรมวิเคราะห์คำ 4 แบบ</span>
+                    </button>
+                    <button onclick="navigateTo('interrogation')" class="game-btn bg-rose-100 hover:bg-rose-200 border-2 border-rose-700 rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">🕵️</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">ห้องสอบสวน</span>
+                        <span class="text-[10px] sm:text-xs text-rose-900">คลังคำถามสืบสวน 42 ข้อ</span>
+                    </button>
+                    <button onclick="navigateTo('secret')" class="game-btn bg-purple-100 hover:bg-purple-200 border-2 border-purple-700 rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">🔐</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">ห้องรหัสลับ</span>
+                        <span class="text-[10px] sm:text-xs text-purple-900">ไขรหัส 3 เกม & เปิดตู้เซฟ</span>
+                    </button>
+                    <button onclick="navigateTo('closed')" class="game-btn bg-orange-100 hover:bg-orange-200 border-2 border-orange-700 rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+                        <span class="text-2xl sm:text-3xl mb-1">🗂️</span>
+                        <span class="font-extrabold text-xs sm:text-sm text-detective-navy">สรุปผล & Mind Map</span>
+                        <span class="text-[10px] sm:text-xs text-orange-900">เหรียญรางวัล ${badgeCount}/4 เหรียญ</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 2: โรงเรียนนักสืบ (บทเรียน 4 บท แบ่งเป็นแท็บเพื่อไม่ให้เกิด Scroll)
+    // -------------------------------------------------------------------------
+    let activeLessonTab = 0;
+
+    function renderAcademy(container) {
+        const lesson = LESSONS_DATA[activeLessonTab];
+        container.innerHTML = `
+            <div class="h-full flex flex-col p-3 sm:p-4 panel-enter overflow-hidden">
+                <!-- Header & แท็บเลือกบทเรียน 1-4 -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b-2 border-detective-brown/30 shrink-0">
+                    <div>
+                        <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">📚 โรงเรียนนักสืบ: บทเรียนคำกริยานุเคราะห์</h2>
+                    </div>
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                        ${LESSONS_DATA.map((l, i) => `
+                            <button onclick="selectLessonTab(${i})" class="game-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap ${i === activeLessonTab ? 'bg-detective-navy text-detective-gold border-2 border-detective-gold' : 'bg-white text-detective-navy border border-detective-brown'}">
+                                หน้า ${i + 1}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- เนื้อหาบทเรียนปัจจุบัน -->
+                <div class="flex-1 min-h-0 flex flex-col py-2 overflow-hidden">
+                    <div class="flex items-center justify-between mb-1.5 shrink-0">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-detective-brown">${lesson.title}</h3>
+                            <p class="text-[11px] sm:text-xs text-slate-600">${lesson.subtitle}</p>
+                        </div>
+                        <span class="bg-detective-teal text-white text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0">${lesson.badge}</span>
+                    </div>
+                    <div class="flex-1 min-h-0 flex items-center justify-center overflow-y-auto no-scrollbar py-1">
+                        ${lesson.content}
+                    </div>
+                </div>
+
+                <!-- แถบปุ่มเปลี่ยนบทเรียนด้านล่าง -->
+                <div class="pt-2 border-t border-detective-brown/20 flex items-center justify-between shrink-0">
+                    <button onclick="selectLessonTab(${Math.max(0, activeLessonTab - 1)})" ${activeLessonTab === 0 ? 'disabled' : ''} class="game-btn bg-slate-200 disabled:opacity-40 text-detective-navy font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+                        ⬅️ บทก่อนหน้า
+                    </button>
+                    <span class="text-xs font-bold text-detective-brown">หน้า ${activeLessonTab + 1} / ${LESSONS_DATA.length}</span>
+                    ${activeLessonTab < LESSONS_DATA.length - 1 ? `
+                        <button onclick="selectLessonTab(${activeLessonTab + 1})" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+                            บทถัดไป ➡️
+                        </button>
+                    ` : `
+                        <button onclick="navigateTo('cases')" class="game-btn game-btn-teal text-white font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+                            พร้อมไขคดีแล้ว! ลุยเลย 📋
+                        </button>
+                    `}
+                </div>
+            </div>
+        `;
+    }
+
+    function selectLessonTab(idx) {
+        SoundEngine.click();
+        activeLessonTab = idx;
+        setCompanion('master', 'normal', `กำลังศึกษา ${LESSONS_DATA[idx].title} อ่านตัวอย่างให้เข้าใจนะนักสืบ!`);
+        renderAcademy(document.getElementById('main-viewport'));
+    }
+
+    function toggleLesson4Detail(idx) {
+        SoundEngine.click();
+        const el = document.getElementById(`l4-detail-${idx}`);
+        if (el) el.classList.toggle('hidden');
+    }
+
+    function openSentencePopup(pageId, idx) {
+        SoundEngine.click();
+        const page5Items = [
+            {
+                num: 1,
+                subject: 'น้อง',
+                aux: 'กำลัง',
+                main: 'อ่าน',
+                obj: 'หนังสือ',
+                auxRole: 'บอกการกระทำที่ดำเนินอยู่ในปัจจุบันขณะนี้',
+                extraNote: 'หนังสือ = สิ่งที่ถูกอ่าน (กรรมของประโยค)'
+            },
+            {
+                num: 2,
+                subject: 'ฉัน',
+                aux: 'จะ',
+                main: 'วาด',
+                obj: 'รูป',
+                auxRole: 'บอกเหตุการณ์ที่จะเกิดขึ้นในอนาคต',
+                extraNote: 'รูป = สิ่งที่ถูกวาด'
+            },
+            {
+                num: 3,
+                subject: 'เด็ก ๆ',
+                aux: 'ต้อง',
+                main: 'แปรง',
+                obj: 'ฟัน',
+                auxRole: 'บอกความจำเป็นหรือหน้าที่ที่ต้องปฏิบัติ',
+                extraNote: 'ฟัน = สิ่งที่ถูกแปรง'
+            }
+        ];
+
+        const page6Items = [
+            {
+                num: 1,
+                subject: 'พ่อ',
+                aux: 'กำลัง',
+                main: 'ล้างรถ',
+                role: 'บอกการกระทำที่ดำเนินอยู่ในขณะนี้',
+                removedSent: 'พ่อล้างรถ',
+                removedExplain: 'ยังรู้ว่าพ่อล้างรถ แต่ไม่รู้ว่ากำลังล้างอยู่ตอนนี้หรือล้างเสร็จแล้ว'
+            },
+            {
+                num: 2,
+                subject: 'ลูกเสือ',
+                aux: 'ควร',
+                main: 'ช่วยเหลือผู้อื่น',
+                role: 'บอกข้อควรปฏิบัติที่เหมาะสม',
+                removedSent: 'ลูกเสือช่วยเหลือผู้อื่น',
+                removedExplain: 'กลายเป็นประโยคบอกเล่าทั่วไป ขาดความหมายเชิงแนะนำ'
+            },
+            {
+                num: 3,
+                subject: 'แก้วตา',
+                aux: 'อยาก',
+                main: 'เล่นเปียโน',
+                role: 'บอกความต้องการในใจ',
+                removedSent: 'แก้วตาเล่นเปียโน',
+                removedExplain: 'หมายถึงแก้วตากำลังเล่นอยู่จริง ไม่ใช่แค่ความต้องการ'
+            }
+        ];
+
+        if (pageId === 5) {
+            const item = page5Items[idx];
+            showModal(`ขยายประโยคตัวอย่างที่ ${item.num} (บทที่ 3)`, `
+                <div class="space-y-4">
+                    <div class="bg-detective-navy text-white rounded-2xl p-5 sm:p-6 text-center shadow-lg border-3 border-detective-gold">
+                        <div class="text-xs sm:text-sm text-detective-gold font-bold mb-2">ประโยคเต็ม</div>
+                        <div class="text-2xl sm:text-4xl font-extrabold tracking-wide leading-relaxed">
+                            <span>${item.subject}</span>
+                            <span class="bg-amber-300 text-detective-navy px-3 py-1 rounded-xl mx-1 shadow">${item.aux}</span>
+                            <span class="bg-teal-500 text-white px-3 py-1 rounded-xl mx-1 shadow">${item.main}</span>
+                            <span>${item.obj}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base">
+                        <div class="bg-amber-100 border-2 border-amber-500 rounded-2xl p-3.5">
+                            <div class="text-xs font-extrabold text-amber-800">🟡 คำกริยาช่วย</div>
+                            <div class="text-xl sm:text-2xl font-black text-detective-navy my-1">"${item.aux}"</div>
+                            <p class="text-xs sm:text-sm text-slate-800">${item.auxRole}</p>
+                        </div>
+                        <div class="bg-teal-50 border-2 border-teal-600 rounded-2xl p-3.5">
+                            <div class="text-xs font-extrabold text-teal-800">🟢 คำกริยาหลัก</div>
+                            <div class="text-xl sm:text-2xl font-black text-teal-900 my-1">"${item.main}"</div>
+                            <p class="text-xs sm:text-sm text-slate-800">แสดงการกระทำหลักในประโยค (${item.extraNote})</p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="closeModal()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-sm sm:text-base px-5 py-2 rounded-xl">เข้าใจแล้ว ปิดหน้าต่าง ✓</button>
+                    </div>
+                </div>
+            `);
+        } else if (pageId === 6) {
+            const item = page6Items[idx];
+            showModal(`ขยายผลวิเคราะห์ประโยคที่ ${item.num} (บทที่ 4)`, `
+                <div class="space-y-3.5">
+                    <div class="bg-detective-navy text-white rounded-2xl p-4 sm:p-5 text-center shadow-lg border-3 border-detective-gold">
+                        <div class="text-xs text-detective-gold font-bold mb-1">ประโยคเดิม (มีคำกริยาช่วย)</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold leading-relaxed">
+                            <span>${item.subject}</span>
+                            <span class="bg-amber-300 text-detective-navy px-2.5 py-0.5 rounded-xl mx-1">${item.aux}</span>
+                            <span class="bg-teal-500 text-white px-2.5 py-0.5 rounded-xl mx-1">${item.main}</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 text-sm sm:text-base">
+                        <div>• <b>คำกริยาช่วย:</b> <span class="text-amber-800 font-extrabold text-lg">"${item.aux}"</span> (${item.role})</div>
+                        <div class="mt-1">• <b>คำกริยาหลัก:</b> <span class="text-teal-800 font-extrabold text-lg">"${item.main}"</span></div>
+                    </div>
+
+                    <div class="bg-rose-50 border-2 border-detective-crimson rounded-2xl p-3.5">
+                        <div class="text-xs sm:text-sm font-extrabold text-detective-crimson mb-1">✂️ เมื่อตัดคำกริยาช่วย "${item.aux}" ออก:</div>
+                        <div class="text-lg sm:text-2xl font-extrabold text-detective-navy mb-1">"${item.removedSent}"</div>
+                        <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${item.removedExplain}</p>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="closeModal()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-sm sm:text-base px-5 py-2 rounded-xl">เข้าใจแล้ว ปิดหน้าต่าง ✓</button>
+                    </div>
+                </div>
+            `);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 3: กระดานคดี (CASE BOARD - 6 คดี)
+    // -------------------------------------------------------------------------
+    let activeCaseSession = null;
+
+    function renderCases(container) {
+        if (activeCaseSession) {
+            renderActiveCasePlay(container);
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col p-3 sm:p-4 panel-enter overflow-hidden">
+                <div class="flex items-center justify-between pb-2 border-b-2 border-detective-brown/30 shrink-0">
+                    <div>
+                        <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">📋 กระดานคดีสืบสวน (CASE BOARD)</h2>
+                        <p class="text-[11px] sm:text-xs text-detective-brown">เลือกคดีที่ปลดล็อกแล้วเพื่อเริ่มสืบสวนและรับเหรียญรางวัล</p>
+                    </div>
+                    <div class="bg-detective-navy text-detective-gold text-xs font-extrabold px-3 py-1 rounded-full">
+                        ปิดคดีแล้ว ${AppState.completedCases.length} / 6
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2.5 flex-1 min-h-0 overflow-y-auto no-scrollbar">
+                    ${CASES_DATA.map(c => {
+                        const isUnlocked = c.id <= AppState.unlockedCase || AppState.completedCases.includes(c.id);
+                        const isCompleted = AppState.completedCases.includes(c.id);
+                        const bestScore = AppState.caseScores[c.id] || 0;
+
+                        return `
+                        <div class="rounded-2xl border-2 p-2.5 sm:p-3 flex flex-col justify-between transition ${isUnlocked ? 'bg-white border-detective-brown shadow-sm' : 'bg-slate-200/80 border-slate-400 opacity-75'}">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${isCompleted ? 'bg-emerald-100 text-emerald-800' : isUnlocked ? 'bg-amber-100 text-amber-900' : 'bg-slate-300 text-slate-700'}">
+                                        ${isCompleted ? '✅ ปิดคดีแล้ว' : isUnlocked ? '🔓 ปลดล็อกแล้ว' : '🔒 ล็อกอยู่'}
+                                    </span>
+                                    <span class="text-[11px] font-bold text-detective-brown">${c.difficulty}</span>
+                                </div>
+                                <h3 class="font-extrabold text-sm sm:text-base text-detective-navy leading-snug">${c.title}</h3>
+                                <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${c.desc}</p>
+                            </div>
+
+                            <div class="mt-2 pt-2 border-t border-slate-200">
+                                <div class="flex items-center justify-between text-[11px] text-detective-navy font-bold mb-1.5">
+                                    <span>📝 ${c.qCount} ข้อ (${c.maxScore} คะแนน)</span>
+                                    <span>🏅 ${c.reward}</span>
+                                </div>
+                                ${isUnlocked ? `
+                                    <button onclick="startCase(${c.id})" class="w-full game-btn ${isCompleted ? 'game-btn-teal text-white' : 'game-btn-gold text-detective-navy'} font-extrabold text-xs py-1.5 rounded-xl">
+                                        ${isCompleted ? `เล่นซ้ำ (สูงสุด ${bestScore}/${c.maxScore})` : 'เริ่มสืบสวนคดีนี้ 🔎'}
+                                    </button>
+                                ` : `
+                                    <button disabled class="w-full bg-slate-300 text-slate-600 font-bold text-xs py-1.5 rounded-xl cursor-not-allowed">
+                                        ผ่านคดีที่ ${c.id - 1} เพื่อปลดล็อก
+                                    </button>
+                                `}
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function startCase(caseId) {
+        SoundEngine.click();
+        const caseObj = CASES_DATA.find(c => c.id === caseId);
+        if (!caseObj) return;
+        activeCaseSession = {
+            caseObj,
+            qIndex: 0,
+            score: 0,
+            selectedOption: null,
+            isAnswered: false
+        };
+        setCompanion('junior', 'happy', `ลุยเลย! กำลังเปิดแฟ้ม "${caseObj.title}" ตั้งใจอ่านเบาะแสนะ!`);
+        renderCases(document.getElementById('main-viewport'));
+    }
+
+    function renderActiveCasePlay(container) {
+        const { caseObj, qIndex, score, selectedOption, isAnswered } = activeCaseSession;
+        const q = caseObj.questions[qIndex];
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col justify-between p-3 sm:p-5 panel-enter">
+                <!-- แถบสถานะคดี -->
+                <div class="flex items-center justify-between pb-2 border-b-2 border-detective-brown/30">
+                    <div>
+                        <span class="text-xs font-extrabold text-detective-teal">${caseObj.title}</span>
+                        <h3 class="text-sm sm:text-base font-extrabold text-detective-navy">หลักฐานที่ ${qIndex + 1} จาก ${caseObj.questions.length}</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-detective-navy text-detective-gold font-bold text-xs px-3 py-1 rounded-full">คะแนน: ${score}/${caseObj.maxScore}</span>
+                        <button onclick="exitCasePlay()" class="game-btn bg-slate-200 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg">ออก</button>
+                    </div>
+                </div>
+
+                <!-- กล่องคำถามและตัวเลือก -->
+                <div class="my-auto py-2">
+                    <div class="bg-white border-2 border-detective-navy rounded-2xl p-3.5 sm:p-5 shadow-md mb-3">
+                        <p class="text-base sm:text-lg font-extrabold text-detective-navy">${q.q}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${q.options.map((opt, idx) => {
+                            let btnStyle = 'bg-detective-paper hover:bg-amber-100 border-2 border-detective-brown text-detective-navy';
+                            if (isAnswered) {
+                                if (idx === q.ans) btnStyle = 'bg-emerald-500 border-2 border-emerald-800 text-white';
+                                else if (idx === selectedOption) btnStyle = 'bg-rose-500 border-2 border-rose-800 text-white';
+                                else btnStyle = 'bg-slate-100 border border-slate-300 text-slate-400';
+                            }
+                            return `
+                            <button onclick="submitCaseAnswer(${idx})" ${isAnswered ? 'disabled' : ''} class="game-btn ${btnStyle} text-left p-3 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-full bg-detective-navy text-detective-gold flex items-center justify-center text-xs font-extrabold shrink-0">${['ก', 'ข', 'ค', 'ง'][idx]}</span>
+                                <span>${opt}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+
+                    ${isAnswered ? `
+                        <div class="mt-3 p-3 rounded-xl border-2 ${selectedOption === q.ans ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-amber-50 border-amber-500 text-amber-950'} text-xs sm:text-sm">
+                            <strong>${selectedOption === q.ans ? '✅ ถูกต้อง! (+10 XP)' : '💡 คำอธิบายเพิ่มเติม:'}</strong> ${q.exp}
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- ปุ่มถัดไป -->
+                <div class="flex justify-end pt-2 border-t border-detective-brown/20">
+                    ${isAnswered ? `
+                        <button onclick="nextCaseQuestion()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl">
+                            ${qIndex + 1 < caseObj.questions.length ? 'หลักฐานถัดไป ➡️' : 'สรุปผลการปิดคดี 🏆'}
+                        </button>
+                    ` : '<span class="text-xs text-slate-500">เลือกคำตอบเพื่อตรวจสอบหลักฐาน</span>'}
+                </div>
+            </div>
+        `;
+    }
+
+    function submitCaseAnswer(idx) {
+        if (!activeCaseSession || activeCaseSession.isAnswered) return;
+        const q = activeCaseSession.caseObj.questions[activeCaseSession.qIndex];
+        activeCaseSession.isAnswered = true;
+        activeCaseSession.selectedOption = idx;
+
+        if (idx === q.ans) {
+            SoundEngine.correct();
+            activeCaseSession.score += 10;
+            addXP(10);
+            setCompanion('junior', 'happy', 'เก่งมาก! หลักฐานตรงเป๊ะ รับไปเลย +10 XP!');
+        } else {
+            SoundEngine.wrong();
+            recordWrong(activeCaseSession.caseObj.title);
+            setCompanion('master', 'curious', 'เกือบถูกแล้ว! ลองอ่านคำอธิบายด้านล่างเพื่อเก็บเป็นความรู้นะ');
+        }
+        renderCases(document.getElementById('main-viewport'));
+    }
+
+    function nextCaseQuestion() {
+        SoundEngine.click();
+        const s = activeCaseSession;
+        if (s.qIndex + 1 < s.caseObj.questions.length) {
+            s.qIndex += 1;
+            s.isAnswered = false;
+            s.selectedOption = null;
+            renderCases(document.getElementById('main-viewport'));
+        } else {
+            // จบคดี
+            const passed = s.score >= Math.ceil(s.caseObj.maxScore * 0.6);
+            const prevBest = AppState.caseScores[s.caseObj.id] || 0;
+            if (s.score > prevBest) AppState.caseScores[s.caseObj.id] = s.score;
+
+            if (passed) {
+                SoundEngine.unlock();
+                if (!AppState.completedCases.includes(s.caseObj.id)) {
+                    AppState.completedCases.push(s.caseObj.id);
+                }
+                if (s.caseObj.id < 6 && AppState.unlockedCase <= s.caseObj.id) {
+                    AppState.unlockedCase = s.caseObj.id + 1;
+                }
+                unlockBadge(s.caseObj.badgeId, s.caseObj.reward);
+                saveState();
+            }
+
+            const summaryHtml = `
+                <div class="text-center space-y-2.5">
+                    <div class="text-4xl">${passed ? '🎉🏆🎉' : '🔍📋'}</div>
+                    <h4 class="text-lg font-extrabold text-detective-navy">${passed ? 'ปิดคดีสำเร็จอย่างยอดเยี่ยม!' : 'ยังปิดคดีไม่สำเร็จ ลองใหม่อีกครั้งนะ!'}</h4>
+                    <p class="text-sm text-detective-brown">คะแนนที่ได้: <strong class="text-lg text-detective-teal">${s.score} / ${s.caseObj.maxScore}</strong> คะแนน</p>
+                    ${passed ? `<div class="bg-amber-100 border border-amber-400 rounded-xl p-2 text-xs font-bold text-amber-900">🏅 ได้รับรางวัล: ${s.caseObj.reward} และปลดล็อกคดีถัดไป!</div>` : `<div class="bg-rose-50 border border-rose-300 rounded-xl p-2 text-xs text-rose-800">ต้องได้คะแนนอย่างน้อย ${Math.ceil(s.caseObj.maxScore * 0.6)} คะแนนเพื่อผ่านคดีนี้</div>`}
+                    <div class="pt-2 flex justify-center gap-2">
+                        <button onclick="closeModal(); exitCasePlay();" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl">กลับสู่กระดานคดี</button>
+                    </div>
+                </div>
+            `;
+            showModal(`สรุปผล ${s.caseObj.title}`, summaryHtml);
+        }
+    }
+
+    function exitCasePlay() {
+        SoundEngine.click();
+        activeCaseSession = null;
+        renderCases(document.getElementById('main-viewport'));
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 4: ห้องทดลองเบาะแส (EVIDENCE LAB - 4 กิจกรรมวิเคราะห์คำ)
+    // -------------------------------------------------------------------------
+    let labTab = 1;
+    let labState = {
+        a1Idx: 0, a1Feedback: null,
+        a2SetIdx: 0, a2Sorted: {}, a2Feedback: null,
+        a3SetIdx: 0, a3SelectedWord: null, a3Matched: {}, a3Feedback: null,
+        a4Idx: 0, a4Feedback: null
+    };
+
+    function renderLab(container) {
+        container.innerHTML = `
+            <div class="h-full flex flex-col p-3 sm:p-4 panel-enter overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b-2 border-detective-brown/30 shrink-0">
+                    <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">🔬 ห้องทดลองเบาะแส (EVIDENCE LAB)</h2>
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                        ${[
+                            { id: 1, label: '1. แว่นขยายค้นคำ' },
+                            { id: 2, label: '2. แยกแฟ้มคำ' },
+                            { id: 3, label: '3. วิเคราะห์หน้าที่' },
+                            { id: 4, label: '4. ตรวจสอบบริบท' }
+                        ].map(t => `
+                            <button onclick="switchLabTab(${t.id})" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap ${labTab === t.id ? 'bg-detective-teal text-white border-2 border-teal-900' : 'bg-white text-detective-navy border border-detective-brown'}">
+                                ${t.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="flex-1 min-h-0 flex flex-col justify-between pt-2 overflow-y-auto no-scrollbar">
+                    ${renderLabActivityContent()}
+                </div>
+            </div>
+        `;
+    }
+
+    function switchLabTab(id) {
+        SoundEngine.click();
+        labTab = id;
+        setCompanion('lab', 'normal', 'ยินดีต้อนรับสู่ห้องแล็บ! ลองวิเคราะห์คำแต่ละกิจกรรมอย่างละเอียดนะ');
+        renderLab(document.getElementById('main-viewport'));
+    }
+
+    function renderLabActivityContent() {
+        // กิจกรรม 1: แว่นขยายค้นหาคำ
+        if (labTab === 1) {
+            const item = LAB_DATA.act1[labState.a1Idx];
+            return `
+                <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm text-emerald-950 font-bold">
+                    🔍 วิธีเล่น: คลิกเลือก <b>"คำกริยาช่วย"</b> ในประโยคด้านล่างให้ถูกต้อง (ข้อ ${labState.a1Idx + 1}/${LAB_DATA.act1.length})
+                </div>
+
+                <div class="my-auto flex flex-col items-center">
+                    <div class="flex flex-wrap justify-center gap-2 sm:gap-3 bg-white border-3 border-detective-brown rounded-2xl p-4 sm:p-6 shadow-md">
+                        ${item.words.map((w, idx) => `
+                            <button onclick="checkLabAct1(${idx})" class="game-btn bg-amber-100 hover:bg-detective-gold border-2 border-detective-navy text-detective-navy font-extrabold text-base sm:text-xl px-4 py-2.5 rounded-xl">
+                                ${w}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    ${labState.a1Feedback ? `
+                        <div class="mt-3 max-w-xl w-full p-3 rounded-xl border-2 text-xs sm:text-sm ${labState.a1Feedback.ok ? 'bg-emerald-100 border-emerald-600 text-emerald-950' : 'bg-rose-100 border-rose-500 text-rose-950'}">
+                            <b>${labState.a1Feedback.ok ? '✅ ยอดเยี่ยม! (+10 XP)' : '❌ ลองใหม่นะ:'}</b> ${labState.a1Feedback.msg}
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="nextLabAct1()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl">ประโยคถัดไป ➡️</button>
+                </div>
+            `;
+        }
+
+        // กิจกรรม 2: แยกแฟ้มคำ (กริยาช่วย vs กริยาหลัก)
+        if (labTab === 2) {
+            const items = LAB_DATA.act2Sets[labState.a2SetIdx];
+            const remaining = items.filter(x => !labState.a2Sorted[x.word]);
+            const auxList = items.filter(x => labState.a2Sorted[x.word] === 'aux');
+            const mainList = items.filter(x => labState.a2Sorted[x.word] === 'main');
+
+            return `
+                <div class="bg-sky-50 border border-sky-300 rounded-xl p-2 text-xs sm:text-sm text-sky-950 font-bold">
+                    📂 วิธีเล่น: เลือกคำด้านบน แล้วกดปุ่มส่งเข้าแฟ้ม <b>"คำกริยาช่วย"</b> หรือ <b>"คำกริยาหลัก"</b> ให้ถูกต้อง
+                </div>
+
+                <div class="my-auto space-y-2.5">
+                    <div class="flex flex-wrap justify-center gap-2 min-h-[44px]">
+                        ${remaining.length > 0 ? remaining.map(it => `
+                            <div class="bg-white border-2 border-detective-navy rounded-xl px-3 py-1.5 flex items-center gap-2 shadow-xs">
+                                <span class="font-extrabold text-sm sm:text-base text-detective-navy">${it.word}</span>
+                                <button onclick="sortLabAct2('${it.word}', 'aux')" class="bg-amber-300 hover:bg-amber-400 text-detective-navy text-xs font-extrabold px-2 py-1 rounded-lg">กริยาช่วย</button>
+                                <button onclick="sortLabAct2('${it.word}', 'main')" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold px-2 py-1 rounded-lg">กริยาหลัก</button>
+                            </div>
+                        `).join('') : '<span class="text-emerald-700 font-extrabold text-sm sm:text-base">🎉 แยกแฟ้มคำครบทุกคำแล้ว!</span>'}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-amber-100/80 border-2 border-amber-500 rounded-2xl p-2.5 min-h-[90px]">
+                            <div class="font-extrabold text-xs sm:text-sm text-amber-900 mb-1.5">🟡 แฟ้มคำกริยาช่วย</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${auxList.map(x => `<span class="bg-amber-300 text-detective-navy font-bold text-xs px-2.5 py-1 rounded-lg">${x.word}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="bg-teal-100/80 border-2 border-teal-600 rounded-2xl p-2.5 min-h-[90px]">
+                            <div class="font-extrabold text-xs sm:text-sm text-teal-900 mb-1.5">🟢 แฟ้มคำกริยาหลัก</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${mainList.map(x => `<span class="bg-teal-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg">${x.word}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    ${labState.a2Feedback ? `<div class="text-xs font-bold text-center text-detective-navy bg-white/80 p-1.5 rounded-lg border">${labState.a2Feedback}</div>` : ''}
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="nextLabAct2Set()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs px-4 py-1.5 rounded-xl">ชุดคำศัพท์ถัดไป 🔄</button>
+                </div>
+            `;
+        }
+
+        // กิจกรรม 3: วิเคราะห์หน้าที่ (จับคู่คำกริยาช่วยกับหน้าที่)
+        if (labTab === 3) {
+            const pairs = LAB_DATA.act3Sets[labState.a3SetIdx];
+            const shuffledRoles = [pairs[2], pairs[0], pairs[3], pairs[1]];
+
+            return `
+                <div class="bg-purple-50 border border-purple-300 rounded-xl p-2 text-xs sm:text-sm text-purple-950 font-bold">
+                    🔗 วิธีเล่น: แตะเลือก <b>คำกริยาช่วย</b> ด้านซ้าย แล้วแตะจับคู่กับ <b>หน้าที่ของคำ</b> ด้านขวา
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 my-auto">
+                    <div class="space-y-2">
+                        ${pairs.map(p => {
+                            const matched = labState.a3Matched[p.word];
+                            const selected = labState.a3SelectedWord === p.word;
+                            return `
+                            <button onclick="selectLabAct3Word('${p.word}')" ${matched ? 'disabled' : ''} class="w-full game-btn py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base border-2 ${matched ? 'bg-emerald-500 text-white border-emerald-700' : selected ? 'bg-detective-gold text-detective-navy border-detective-navy' : 'bg-white text-detective-navy border-detective-brown'}">
+                                ${matched ? '✓ ' : ''}${p.word}
+                            </button>`;
+                        }).join('')}
+                    </div>
+                    <div class="space-y-2">
+                        ${shuffledRoles.map(p => {
+                            const matched = labState.a3Matched[p.word];
+                            return `
+                            <button onclick="selectLabAct3Role('${p.word}')" ${matched ? 'disabled' : ''} class="w-full game-btn py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 text-left ${matched ? 'bg-emerald-100 text-emerald-900 border-emerald-600' : 'bg-detective-paper hover:bg-amber-100 text-detective-navy border-detective-brown'}">
+                                ${p.role}
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </div>
+
+                ${labState.a3Feedback ? `<div class="text-xs font-bold text-center text-detective-navy bg-amber-50 p-1.5 rounded-lg border border-amber-300">${labState.a3Feedback}</div>` : ''}
+
+                <div class="flex justify-end">
+                    <button onclick="nextLabAct3Set()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs px-4 py-1.5 rounded-xl">เปลี่ยนชุดจับคู่ 🔄</button>
+                </div>
+            `;
+        }
+
+        // กิจกรรม 4: ตรวจสอบหลักฐาน (คำที่ไฮไลต์เป็นคำกริยาช่วยหรือไม่ ต้องพิจารณาบริบท)
+        const item4 = LAB_DATA.act4[labState.a4Idx];
+        return `
+            <div class="bg-rose-50 border border-rose-300 rounded-xl p-2 text-xs sm:text-sm text-rose-950 font-bold">
+                🧪 วิธีเล่น: พิจารณาบริบทของประโยค แล้วตัดสินใจว่าคำที่ไฮไลต์สีเหลืองทำหน้าที่เป็น <b>"คำกริยาช่วย"</b> หรือไม่ (ข้อ ${labState.a4Idx + 1}/${LAB_DATA.act4.length})
+            </div>
+
+            <div class="my-auto flex flex-col items-center text-center">
+                <div class="bg-white border-3 border-detective-navy rounded-2xl p-4 sm:p-6 shadow-md max-w-xl w-full mb-3">
+                    <p class="text-lg sm:text-2xl font-extrabold text-detective-navy">
+                        ${item4.before} <span class="bg-detective-gold text-detective-navy px-2 py-0.5 rounded-lg border border-detective-brown">${item4.target}</span> ${item4.after}
+                    </p>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="checkLabAct4(true)" class="game-btn game-btn-teal text-white font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-xl">
+                        ✅ เป็นคำกริยาช่วย
+                    </button>
+                    <button onclick="checkLabAct4(false)" class="game-btn bg-rose-500 text-white font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-xl">
+                        ❌ ไม่ใช่คำกริยาช่วย
+                    </button>
+                </div>
+
+                ${labState.a4Feedback ? `
+                    <div class="mt-3 max-w-xl w-full p-3 rounded-xl border-2 text-xs sm:text-sm text-left ${labState.a4Feedback.ok ? 'bg-emerald-100 border-emerald-600 text-emerald-950' : 'bg-amber-100 border-amber-500 text-amber-950'}">
+                        <b>${labState.a4Feedback.ok ? '🎉 วิเคราะห์บริบทถูกต้อง! (+10 XP)' : '💡 ผลการตรวจสอบ:'}</b> ${labState.a4Feedback.msg}
+                    </div>
+                ` : ''}
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="nextLabAct4()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs px-4 py-1.5 rounded-xl">หลักฐานถัดไป ➡️</button>
+            </div>
+        `;
+    }
+
+    // Handlers ของกิจกรรมห้องทดลองเบาะแส
+    function checkLabAct1(idx) {
+        const item = LAB_DATA.act1[labState.a1Idx];
+        if (idx === item.auxIndex) {
+            SoundEngine.correct();
+            addXP(10);
+            labState.a1Feedback = { ok: true, msg: item.exp };
+            setCompanion('lab', 'happy', 'ถูกต้อง! แว่นขยายของคุณส่องเจอคำกริยาช่วยเป๊ะเลย!');
+        } else {
+            SoundEngine.wrong();
+            recordWrong('การค้นหาคำกริยาช่วยในประโยค');
+            labState.a1Feedback = { ok: false, msg: `คำว่า "${item.words[idx]}" ยังไม่ใช่คำกริยาช่วย ลองหาคำที่ช่วยขยายการกระทำดูนะ` };
+            setCompanion('lab', 'curious', 'ยังไม่ใช่คำนี้นะ ลองส่องหาคำที่ช่วยบอกเวลาหรือความจำเป็นดูสิ!');
+        }
+        renderLab(document.getElementById('main-viewport'));
+    }
+    function nextLabAct1() {
+        SoundEngine.click();
+        labState.a1Idx = (labState.a1Idx + 1) % LAB_DATA.act1.length;
+        labState.a1Feedback = null;
+        renderLab(document.getElementById('main-viewport'));
+    }
+
+    function sortLabAct2(word, targetFolder) {
+        const items = LAB_DATA.act2Sets[labState.a2SetIdx];
+        const obj = items.find(x => x.word === word);
+        if (!obj) return;
+        if (obj.type === targetFolder) {
+            SoundEngine.correct();
+            labState.a2Sorted[word] = targetFolder;
+            labState.a2Feedback = `✅ ถูกต้อง! ${obj.exp}`;
+            addXP(10);
+        } else {
+            SoundEngine.wrong();
+            labState.a2Feedback = `❌ ยังไม่ตรงแฟ้ม: ${obj.exp}`;
+            recordWrong('การแยกแฟ้มคำกริยาช่วยและคำกริยาหลัก');
+        }
+        renderLab(document.getElementById('main-viewport'));
+    }
+    function nextLabAct2Set() {
+        SoundEngine.click();
+        labState.a2SetIdx = (labState.a2SetIdx + 1) % LAB_DATA.act2Sets.length;
+        labState.a2Sorted = {};
+        labState.a2Feedback = null;
+        renderLab(document.getElementById('main-viewport'));
+    }
+
+    function selectLabAct3Word(word) {
+        SoundEngine.click();
+        labState.a3SelectedWord = word;
+        labState.a3Feedback = `เลือกคำว่า "${word}" แล้ว แตะเลือกหน้าที่ที่ตรงกันด้านขวาได้เลย!`;
+        renderLab(document.getElementById('main-viewport'));
+    }
+    function selectLabAct3Role(targetWord) {
+        if (!labState.a3SelectedWord) {
+            labState.a3Feedback = 'กรุณาแตะเลือกคำกริยาช่วยด้านซ้ายก่อนนะ';
+            renderLab(document.getElementById('main-viewport'));
+            return;
+        }
+        if (labState.a3SelectedWord === targetWord) {
+            SoundEngine.correct();
+            labState.a3Matched[targetWord] = true;
+            labState.a3SelectedWord = null;
+            labState.a3Feedback = `✅ จับคู่คำว่า "${targetWord}" ถูกต้อง! (+10 XP)`;
+            addXP(10);
+        } else {
+            SoundEngine.wrong();
+            labState.a3Feedback = `❌ หน้าที่ยังไม่ตรงกับคำว่า "${labState.a3SelectedWord}" ลองใหม่อีกครั้ง!`;
+            recordWrong('การจับคู่หน้าที่ของคำกริยาช่วย');
+        }
+        renderLab(document.getElementById('main-viewport'));
+    }
+    function nextLabAct3Set() {
+        SoundEngine.click();
+        labState.a3SetIdx = (labState.a3SetIdx + 1) % LAB_DATA.act3Sets.length;
+        labState.a3SelectedWord = null;
+        labState.a3Matched = {};
+        labState.a3Feedback = null;
+        renderLab(document.getElementById('main-viewport'));
+    }
+
+    function checkLabAct4(userSaysAux) {
+        const item = LAB_DATA.act4[labState.a4Idx];
+        if (userSaysAux === item.isAux) {
+            SoundEngine.correct();
+            addXP(10);
+            labState.a4Feedback = { ok: true, msg: item.exp };
+            setCompanion('lab', 'happy', 'ยอดเยี่ยม! คุณวิเคราะห์บริบทของประโยคได้แม่นยำมาก!');
+        } else {
+            SoundEngine.wrong();
+            recordWrong('การวิเคราะห์บริบทคำกริยาช่วย');
+            labState.a4Feedback = { ok: false, msg: item.exp };
+            setCompanion('lab', 'surprised', 'โอ๊ะ! ดูบริบทรอบข้างคำให้ดีนะ อ่านคำอธิบายในห้องแล็บเลย!');
+        }
+        renderLab(document.getElementById('main-viewport'));
+    }
+    function nextLabAct4() {
+        SoundEngine.click();
+        labState.a4Idx = (labState.a4Idx + 1) % LAB_DATA.act4.length;
+        labState.a4Feedback = null;
+        renderLab(document.getElementById('main-viewport'));
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 5: ห้องสอบสวน (INTERROGATION ROOM - เรียงลำดับทีละข้อ จำนวน 10 ข้อ)
+    // -------------------------------------------------------------------------
+    let interrogationSession = null;
+
+    function initInterrogationSession() {
+        // เลือกชุดคำถาม 10 ข้อแรกจากคลังและเรียงลำดับทีละข้อ (ข้อ 1 ถึง ข้อ 10)
+        const tenQuestions = INTERROGATION_BANK.slice(0, 10);
+        interrogationSession = {
+            questions: tenQuestions,
+            currentIndex: 0,
+            score: 0,
+            answered: false,
+            chosenIdx: null,
+            isCorrect: false,
+            finished: false
+        };
+    }
+
+    function renderInterrogation(container) {
+        if (!interrogationSession) initInterrogationSession();
+        const s = interrogationSession;
+
+        if (s.finished) {
+            container.innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center p-4 sm:p-6 panel-enter text-center">
+                    <div class="bg-white border-4 border-detective-gold rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-xl">
+                        <div class="text-5xl mb-2">🕵️🏆</div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-detective-navy mb-1">เสร็จสิ้นการสอบสวนครบ 10 ข้อ!</h2>
+                        <p class="text-sm text-detective-brown mb-3">ผลการวิเคราะห์หลักฐานในห้องสอบสวนของคุณ</p>
+                        <div class="bg-detective-navy text-detective-gold text-2xl sm:text-3xl font-black py-3 px-6 rounded-2xl inline-block mb-4">
+                            คะแนน: ${s.score} / 100 คะแนน
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2.5">
+                            <button onclick="restartInterrogationSession()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-sm px-5 py-2.5 rounded-xl">
+                                🔄 เริ่มสอบสวนใหม่ (ข้อ 1–10)
+                            </button>
+                            <button onclick="navigateTo('cases')" class="game-btn game-btn-teal text-white font-extrabold text-sm px-5 py-2.5 rounded-xl">
+                                📋 ไปหน้ากระดานคดี
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const currentQ = s.questions[s.currentIndex];
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col justify-between p-3 sm:p-5 panel-enter relative">
+                <!-- Header ห้องสอบสวน -->
+                <div class="flex items-center justify-between pb-2 border-b-2 border-detective-brown/30">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🕵️</span>
+                        <div>
+                            <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">ห้องสอบสวน (INTERROGATION ROOM)</h2>
+                            <p class="text-xs sm:text-sm text-detective-brown">เรียงลำดับการสอบสวน: <b class="text-detective-teal">ข้อที่ ${s.currentIndex + 1} / 10</b> • คะแนนสะสม: <b>${s.score}</b></p>
+                        </div>
+                    </div>
+                    <button onclick="navigateTo('academy')" class="game-btn bg-amber-100 border border-detective-brown text-detective-brown text-xs font-bold px-2.5 py-1.5 rounded-lg">
+                        📖 อ่านบทเรียน
+                    </button>
+                </div>
+
+                <!-- พื้นที่ถาม-ตอบตรงกลาง -->
+                <div class="my-auto flex flex-col items-center relative py-2">
+                    <!-- ตราประทับ VERIFIED เมื่อตอบถูก -->
+                    ${s.answered && s.isCorrect ? `
+                        <div class="animate-stamp pointer-events-none absolute -top-2 right-2 sm:right-8 border-4 border-emerald-600 text-emerald-600 font-black text-lg sm:text-2xl px-3 py-1 rounded-xl bg-white/90 shadow-lg z-10">
+                            ✓ VERIFIED
+                        </div>
+                    ` : ''}
+
+                    <div class="w-full max-w-2xl bg-detective-navy text-detective-cream border-4 border-detective-gold rounded-2xl p-4 sm:p-5 shadow-xl mb-3">
+                        <div class="text-xs text-detective-gold font-bold mb-1">คำถามข้อที่ ${s.currentIndex + 1} จาก 10:</div>
+                        <p class="text-base sm:text-xl font-extrabold leading-relaxed">${currentQ.q}</p>
+                    </div>
+
+                    <!-- ตัวเลือก 3-4 ข้อ (เรียงตามลำดับชัดเจน) -->
+                    <div class="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        ${currentQ.options.map((optText, idx) => {
+                            let cls = 'bg-white hover:bg-amber-100 border-2 border-detective-brown text-detective-navy';
+                            if (s.answered) {
+                                if (idx === currentQ.ans) cls = 'bg-emerald-500 border-2 border-emerald-800 text-white';
+                                else if (idx === s.chosenIdx) cls = 'bg-rose-500 border-2 border-rose-800 text-white';
+                                else cls = 'bg-slate-100 border-slate-300 text-slate-400';
+                            }
+                            return `
+                            <button onclick="answerInterrogation(${idx})" ${s.answered ? 'disabled' : ''} class="game-btn ${cls} font-extrabold text-sm sm:text-base p-3 rounded-xl flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-full bg-detective-gold text-detective-navy flex items-center justify-center text-xs shrink-0">${['ก', 'ข', 'ค', 'ง'][idx]}</span>
+                                <span>${optText}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+
+                    <!-- กล่องแสดงคำใบ้หรือคำอธิบาย -->
+                    ${s.answered ? `
+                        <div class="w-full max-w-2xl mt-3 p-3 rounded-xl border-2 ${s.isCorrect ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-rose-50 border-rose-400 text-rose-950'} text-xs sm:text-sm">
+                            <div class="font-extrabold mb-0.5">${s.isCorrect ? '🎉 หลักฐานยืนยันถูกต้อง! (+10 XP)' : `💡 คำใบ้: ${currentQ.hint}`}</div>
+                            <div><b>คำอธิบาย:</b> ${currentQ.exp}</div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- ปุ่มด้านล่าง -->
+                <div class="pt-2 border-t border-detective-brown/20 flex justify-between items-center">
+                    ${s.answered && !s.isCorrect ? `
+                        <button onclick="retryInterrogation()" class="game-btn bg-amber-400 text-detective-navy font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl">
+                            🔄 ลองตอบข้อนี้ใหม่
+                        </button>
+                    ` : '<div></div>'}
+                    ${s.answered ? `
+                        <button onclick="nextInterrogationQuestion()" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl">
+                            ${s.currentIndex + 1 < 10 ? 'ข้อถัดไป ➡️' : 'ดูสรุปผลการสอบสวน 🏆'}
+                        </button>
+                    ` : '<span class="text-xs text-slate-500">เลือกคำตอบที่ถูกต้องที่สุด</span>'}
+                </div>
+            </div>
+        `;
+    }
+
+    function answerInterrogation(idx) {
+        const s = interrogationSession;
+        if (!s || s.answered) return;
+        const currentQ = s.questions[s.currentIndex];
+        s.answered = true;
+        s.chosenIdx = idx;
+        s.isCorrect = (idx === currentQ.ans);
+
+        if (s.isCorrect) {
+            SoundEngine.correct();
+            s.score += 10;
+            addXP(10);
+            setCompanion('master', 'happy', 'ประทับตรา VERIFIED! การสอบสวนยอดเยี่ยมมาก รับ +10 XP!');
+        } else {
+            SoundEngine.wrong();
+            recordWrong('การวิเคราะห์คำถามในห้องสอบสวน');
+            setCompanion('junior', 'curious', 'ไม่เป็นไรนะ! อ่านคำใบ้แล้วกดปุ่ม "ลองตอบข้อนี้ใหม่" ได้เลย!');
+        }
+        renderInterrogation(document.getElementById('main-viewport'));
+    }
+
+    function retryInterrogation() {
+        SoundEngine.click();
+        interrogationSession.answered = false;
+        interrogationSession.chosenIdx = null;
+        renderInterrogation(document.getElementById('main-viewport'));
+    }
+
+    function nextInterrogationQuestion() {
+        SoundEngine.click();
+        const s = interrogationSession;
+        if (s.currentIndex + 1 < 10) {
+            s.currentIndex += 1;
+            s.answered = false;
+            s.chosenIdx = null;
+            s.isCorrect = false;
+        } else {
+            s.finished = true;
+            SoundEngine.unlock();
+        }
+        renderInterrogation(document.getElementById('main-viewport'));
+    }
+
+    function restartInterrogationSession() {
+        SoundEngine.click();
+        initInterrogationSession();
+        renderInterrogation(document.getElementById('main-viewport'));
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 6: ห้องรหัสลับ (SECRET CODE ROOM - 3 เกมไขปริศนา + เปิดตู้เซฟ)
+    // -------------------------------------------------------------------------
+    let secretTab = 1;
+    let secretState = {
+        g1Idx: 0, g1Codes: ['?', '?', '?', '?'], g1Solved: false,
+        g2SelectedLeft: null, g2Matched: {},
+        g3Idx: 0, g3Digits: ['-', '-', '-', '-', '-'], g3Unlocked: false
+    };
+
+    function renderSecretRoom(container) {
+        container.innerHTML = `
+            <div class="h-full flex flex-col p-3 sm:p-4 panel-enter overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b-2 border-detective-brown/30 shrink-0">
+                    <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">🔐 ห้องรหัสลับ (SECRET CODE ROOM)</h2>
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                        ${[
+                            { id: 1, label: '1. ถอดรหัสประโยค' },
+                            { id: 2, label: '2. จับคู่รหัส' },
+                            { id: 3, label: '3. เปิดตู้เซฟ 5 หลัก' }
+                        ].map(t => `
+                            <button onclick="switchSecretTab(${t.id})" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap ${secretTab === t.id ? 'bg-purple-700 text-white border-2 border-purple-950' : 'bg-white text-detective-navy border border-detective-brown'}">
+                                ${t.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="flex-1 min-h-0 flex flex-col justify-between pt-2 overflow-y-auto no-scrollbar">
+                    ${renderSecretGameContent()}
+                </div>
+            </div>
+        `;
+    }
+
+    function switchSecretTab(id) {
+        SoundEngine.click();
+        secretTab = id;
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+
+    function renderSecretGameContent() {
+        // เกม 1: ถอดรหัสประโยค
+        if (secretTab === 1) {
+            const item = SECRET_DATA.decode1[secretState.g1Idx];
+            return `
+                <div class="flex justify-center gap-2 my-1">
+                    ${secretState.g1Codes.map(c => `
+                        <div class="w-11 h-12 sm:w-14 sm:h-14 rounded-xl bg-detective-navy border-2 border-detective-gold text-detective-gold font-black text-xl sm:text-2xl flex items-center justify-center shadow">
+                            ${c}
+                        </div>
+                    `).join('')}
+                </div>
+
+                ${!secretState.g1Solved ? `
+                    <div class="my-auto text-center">
+                        <p class="text-xs text-purple-800 font-bold mb-1">ถอดรหัสประโยคที่ ${secretState.g1Idx + 1} / 4 เพื่อรับตัวเลขรหัสลับ:</p>
+                        <div class="bg-white border-2 border-purple-700 rounded-2xl p-4 text-base sm:text-xl font-extrabold text-detective-navy mb-3 shadow">
+                            ${item.sent}
+                        </div>
+                        <div class="flex justify-center gap-3">
+                            ${item.options.map((opt, idx) => `
+                                <button onclick="answerSecretGame1(${idx})" class="game-btn game-btn-gold text-detective-navy font-extrabold text-base px-5 py-2.5 rounded-xl">${opt}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : `
+                    <div class="my-auto text-center bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4">
+                        <div class="text-3xl mb-1">🔓</div>
+                        <h4 class="text-lg font-extrabold text-emerald-900">ถอดรหัสลับครบ 4 หลักสำเร็จ! (รหัส: 7-3-9-5)</h4>
+                        <p class="text-xs sm:text-sm text-emerald-800 mt-1">คุณเข้าใจการใช้คำกริยาช่วยเติมเต็มความหมายประโยคได้อย่างยอดเยี่ยม!</p>
+                        <button onclick="resetSecretGame1()" class="mt-3 game-btn bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl">เล่นถอดรหัสอีกครั้ง 🔄</button>
+                    </div>
+                `}
+                <div class="text-center text-xs text-slate-500">เลือกคำกริยาช่วยที่ถูกต้องเพื่อเปิดเผยรหัสทีละหลัก</div>
+            `;
+        }
+
+        // เกม 2: จับคู่รหัส
+        if (secretTab === 2) {
+            const list = [
+                { word: 'กำลัง', desc: 'รหัส A: กำลังกระทำอยู่' },
+                { word: 'ต้อง', desc: 'รหัส B: จำเป็นต้องปฏิบัติ' },
+                { word: 'เคย', desc: 'รหัส C: ผ่านมาแล้วในอดีต' },
+                { word: 'ได้', desc: 'รหัส D: บอกความสามารถ' }
+            ];
+            const rightList = [list[2], list[0], list[3], list[1]];
+            return `
+                <div class="text-xs sm:text-sm text-purple-900 font-bold bg-purple-50 p-2 rounded-xl border border-purple-200">
+                    🔐 แตะเลือก <b>คำกริยาช่วย</b> ด้านซ้าย แล้วจับคู่กับ <b>รหัสความหมาย</b> ด้านขวา
+                </div>
+                <div class="grid grid-cols-2 gap-3 my-auto">
+                    <div class="space-y-2">
+                        ${list.map(x => {
+                            const done = secretState.g2Matched[x.word];
+                            const sel = secretState.g2SelectedLeft === x.word;
+                            return `<button onclick="selectSecretG2Left('${x.word}')" ${done ? 'disabled' : ''} class="w-full game-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base border-2 ${done ? 'bg-emerald-500 text-white border-emerald-700' : sel ? 'bg-detective-gold border-detective-navy' : 'bg-white border-purple-700'}">${done ? '✓ ' : ''}${x.word}</button>`;
+                        }).join('')}
+                    </div>
+                    <div class="space-y-2">
+                        ${rightList.map(x => {
+                            const done = secretState.g2Matched[x.word];
+                            return `<button onclick="selectSecretG2Right('${x.word}')" ${done ? 'disabled' : ''} class="w-full game-btn py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm border-2 text-left ${done ? 'bg-emerald-100 text-emerald-900 border-emerald-600' : 'bg-detective-paper hover:bg-purple-100 border-purple-700'}">${x.desc}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="resetSecretGame2()" class="game-btn bg-slate-200 text-detective-navy font-bold text-xs px-3 py-1.5 rounded-lg">เริ่มจับคู่ใหม่ 🔄</button>
+                </div>
+            `;
+        }
+
+        // เกม 3: เปิดตู้เซฟ (ตอบถูก 5 ข้อ ปลดล็อกรหัส 5 หลัก)
+        const sItem = SECRET_DATA.safe5[secretState.g3Idx];
+        return `
+            <div class="flex flex-col items-center">
+                <div class="bg-slate-800 border-4 border-detective-gold rounded-2xl px-4 py-2 flex items-center gap-2 shadow-lg">
+                    <span class="text-xl">${secretState.g3Unlocked ? '🔓' : '🔒'}</span>
+                    ${secretState.g3Digits.map(d => `
+                        <span class="w-9 h-10 sm:w-11 sm:h-11 rounded-lg bg-black text-emerald-400 font-mono font-black text-xl flex items-center justify-center border border-slate-600">${d}</span>
+                    `).join('')}
+                </div>
+            </div>
+
+            ${!secretState.g3Unlocked ? `
+                <div class="my-auto text-center">
+                    <div class="bg-white border-2 border-detective-navy rounded-2xl p-3.5 sm:p-4 text-sm sm:text-lg font-extrabold text-detective-navy mb-3 shadow">
+                        ${sItem.q}
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-2.5">
+                        ${sItem.options.map((opt, idx) => `
+                            <button onclick="answerSecretSafe(${idx})" class="game-btn game-btn-teal text-white font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-xl">${opt}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : `
+                <div class="my-auto text-center bg-amber-50 border-4 border-detective-gold rounded-2xl p-4 shadow-lg">
+                    <div class="text-4xl mb-1">💎🏆💎</div>
+                    <h4 class="text-lg sm:text-xl font-extrabold text-detective-navy">ยินดีด้วย! คุณเปิดตู้เซฟความลับสำเร็จแล้ว!</h4>
+                    <p class="text-xs sm:text-sm text-detective-brown mt-1">ข้อความลับในตู้เซฟ: <b>"นักสืบตัวจริงย่อมเข้าใจหน้าที่ของคำกริยาช่วยในทุกประโยค!"</b></p>
+                    <button onclick="resetSecretSafe()" class="mt-3 game-btn game-btn-gold text-detective-navy font-extrabold text-xs px-4 py-2 rounded-xl">ล็อกตู้เซฟเพื่อเล่นใหม่ 🔄</button>
+                </div>
+            `}
+            <div class="text-center text-xs text-slate-500">ตอบคำถามให้ครบ 5 ข้อเพื่อปลดล็อกตู้เซฟลับ</div>
+        `;
+    }
+
+    function answerSecretGame1(idx) {
+        const item = SECRET_DATA.decode1[secretState.g1Idx];
+        if (idx === item.ans) {
+            SoundEngine.correct();
+            secretState.g1Codes[secretState.g1Idx] = item.codeChar;
+            addXP(10);
+            setCompanion('junior', 'happy', item.exp);
+            if (secretState.g1Idx + 1 < SECRET_DATA.decode1.length) {
+                secretState.g1Idx++;
+            } else {
+                secretState.g1Solved = true;
+                unlockBadge('decoder', 'เหรียญผู้ไขรหัส');
+            }
+        } else {
+            SoundEngine.wrong();
+            recordWrong('การเลือกคำกริยาช่วยถอดรหัส');
+            setCompanion('master', 'curious', 'รหัสยังไม่เปิด ลองสังเกตความหมายของประโยคอีกครั้งนะ!');
+        }
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+    function resetSecretGame1() {
+        SoundEngine.click();
+        secretState.g1Idx = 0;
+        secretState.g1Codes = ['?', '?', '?', '?'];
+        secretState.g1Solved = false;
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+
+    function selectSecretG2Left(w) {
+        SoundEngine.click();
+        secretState.g2SelectedLeft = w;
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+    function selectSecretG2Right(w) {
+        if (!secretState.g2SelectedLeft) return;
+        if (secretState.g2SelectedLeft === w) {
+            SoundEngine.correct();
+            secretState.g2Matched[w] = true;
+            secretState.g2SelectedLeft = null;
+            addXP(10);
+            if (Object.keys(secretState.g2Matched).length === 4) unlockBadge('decoder', 'เหรียญผู้ไขรหัส');
+        } else {
+            SoundEngine.wrong();
+        }
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+    function resetSecretGame2() {
+        SoundEngine.click();
+        secretState.g2SelectedLeft = null;
+        secretState.g2Matched = {};
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+
+    function answerSecretSafe(idx) {
+        const item = SECRET_DATA.safe5[secretState.g3Idx];
+        if (idx === item.ans) {
+            SoundEngine.correct();
+            secretState.g3Digits[secretState.g3Idx] = item.digit;
+            addXP(10);
+            setCompanion('master', 'happy', item.exp);
+            if (secretState.g3Idx + 1 < SECRET_DATA.safe5.length) {
+                secretState.g3Idx++;
+            } else {
+                secretState.g3Unlocked = true;
+                SoundEngine.unlock();
+                unlockBadge('decoder', 'เหรียญผู้ไขรหัส');
+            }
+        } else {
+            SoundEngine.wrong();
+            recordWrong('การไขรหัสตู้เซฟคำกริยาช่วย');
+            setCompanion('junior', 'curious', 'ตัวเลขรหัสยังไม่ขยับ ลองเลือกคำตอบใหม่อีกครั้งนะ!');
+        }
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+    function resetSecretSafe() {
+        SoundEngine.click();
+        secretState.g3Idx = 0;
+        secretState.g3Digits = ['-', '-', '-', '-', '-'];
+        secretState.g3Unlocked = false;
+        renderSecretRoom(document.getElementById('main-viewport'));
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 7: คลังเกียรติยศ (HONORS & BADGES)
+    // -------------------------------------------------------------------------
+    function renderHonors(container) {
+        const rank = getRankInfo(AppState.xp);
+        const badgesList = [
+            { key: 'magnifier', icon: '🔍', title: 'เหรียญแว่นขยาย', desc: 'ผ่านคดีเริ่มต้น หรือตอบคำถามถูกต้องครบ 5 ข้อ' },
+            { key: 'analyst', icon: '🧪', title: 'เหรียญนักวิเคราะห์', desc: 'ผ่านคดีแยกแยะผู้ต้องสงสัย หรือตอบถูกครบ 15 ข้อ' },
+            { key: 'decoder', icon: '🔐', title: 'เหรียญผู้ไขรหัส', desc: 'ไขปริศนาในห้องรหัสลับ หรือผ่านคดีไขรหัสสำเร็จ' },
+            { key: 'master', icon: '👑', title: 'เหรียญนักสืบยอดเยี่ยม', desc: 'พิชิตครบทั้ง 6 คดีในกระดานคดี!' }
+        ];
+
+        const levels = [
+            { lv: 1, name: 'นักสืบฝึกหัด', minXp: 0 },
+            { lv: 2, name: 'นักสืบมือใหม่', minXp: 80 },
+            { lv: 3, name: 'นักสืบชำนาญการ', minXp: 170 },
+            { lv: 4, name: 'นักสืบมืออาชีพ', minXp: 280 },
+            { lv: 5, name: 'สุดยอดนักสืบภาษาไทย', minXp: 400 }
+        ];
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col justify-between p-3 sm:p-5 panel-enter overflow-y-auto no-scrollbar">
+                <div>
+                    <h2 class="text-base sm:text-xl font-extrabold text-detective-navy pb-2 border-b-2 border-detective-brown/30">🏅 คลังเกียรติยศและยศนักสืบ</h2>
+                </div>
+
+                <!-- 5 ระดับยศนักสืบ -->
+                <div class="my-2">
+                    <div class="text-xs sm:text-sm font-extrabold text-detective-brown mb-1.5">🎖️ เส้นทางเลื่อนขั้น 5 ระดับ (ปัจจุบัน: ${AppState.xp} XP)</div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        ${levels.map(l => {
+                            const reached = AppState.xp >= l.minXp;
+                            return `
+                            <div class="p-2 rounded-xl border-2 text-center ${reached ? 'bg-detective-navy border-detective-gold text-detective-gold shadow' : 'bg-slate-200 border-slate-300 text-slate-500'}">
+                                <div class="text-xs font-black">ระดับ ${l.lv}</div>
+                                <div class="text-[10px] sm:text-xs font-bold leading-tight mt-0.5">${l.name}</div>
+                                <div class="text-[10px] mt-1 opacity-80">${l.minXp} XP</div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- เหรียญรางวัลพิเศษ 4 เหรียญ -->
+                <div>
+                    <div class="text-xs sm:text-sm font-extrabold text-detective-brown mb-1.5">🏆 เหรียญตราความสำเร็จพิเศษ</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${badgesList.map(b => {
+                            const earned = AppState.badges[b.key];
+                            return `
+                            <div class="p-3 rounded-xl border-2 flex items-center gap-3 ${earned ? 'bg-amber-50 border-detective-gold shadow' : 'bg-slate-100 border-slate-300 opacity-65'}">
+                                <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0 ${earned ? 'bg-detective-gold text-detective-navy shadow-inner' : 'bg-slate-300 grayscale'}">
+                                    ${b.icon}
+                                </div>
+                                <div>
+                                    <div class="font-extrabold text-sm text-detective-navy flex items-center gap-1.5">
+                                        ${b.title}
+                                        ${earned ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.2 rounded">ได้รับแล้ว</span>' : '<span class="text-[10px] bg-slate-400 text-white px-1.5 py-0.2 rounded">ยังไม่ปลดล็อก</span>'}
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-0.5">${b.desc}</p>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // -------------------------------------------------------------------------
+    // หน้า 8: แฟ้มคดีที่ปิดแล้ว (สรุปผลการเรียนรู้ + Mind Map + ปุ่มรีเซ็ต)
+    // -------------------------------------------------------------------------
+    function renderClosedFiles(container) {
+        const badgeCount = Object.values(AppState.badges).filter(Boolean).length;
+        const weakEntries = Object.entries(AppState.weakTopics).sort((a, b) => b[1] - a[1]);
+        const reviewText = weakEntries.length > 0
+            ? weakEntries.slice(0, 2).map(x => x[0]).join(', ')
+            : 'ยอดเยี่ยมมาก! ยังไม่มีจุดที่ต้องแก้ไขเป็นพิเศษ ลองฝึกทำข้อสอบเพิ่มเพื่อสะสม XP';
+
+        container.innerHTML = `
+            <div class="h-full flex flex-col justify-between p-3 sm:p-4 panel-enter overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between pb-1.5 border-b-2 border-detective-brown/30">
+                    <h2 class="text-base sm:text-xl font-extrabold text-detective-navy">🗂️ แฟ้มคดีที่ปิดแล้ว & แผนผังความคิดสรุปบทเรียน</h2>
+                    <button onclick="resetProgress()" class="game-btn bg-rose-100 hover:bg-rose-200 border border-rose-500 text-rose-800 text-xs font-bold px-2.5 py-1 rounded-lg">
+                        รีเซ็ตความก้าวหน้า
+                    </button>
+                </div>
+
+                <!-- สถิติผลการเรียนรู้ 4 ช่อง -->
+                <div class="grid grid-cols-4 gap-2 my-1.5 text-center">
+                    <div class="bg-white border-2 border-detective-navy rounded-xl p-2">
+                        <div class="text-lg sm:text-xl font-black text-detective-teal">${AppState.completedCases.length}/6</div>
+                        <div class="text-[10px] sm:text-xs font-bold text-slate-600">คดีที่ผ่าน</div>
+                    </div>
+                    <div class="bg-white border-2 border-detective-navy rounded-xl p-2">
+                        <div class="text-lg sm:text-xl font-black text-detective-goldDark">${AppState.xp} XP</div>
+                        <div class="text-[10px] sm:text-xs font-bold text-slate-600">คะแนนรวม</div>
+                    </div>
+                    <div class="bg-white border-2 border-detective-navy rounded-xl p-2">
+                        <div class="text-lg sm:text-xl font-black text-emerald-600">${AppState.correctCount} / ${AppState.wrongCount}</div>
+                        <div class="text-[10px] sm:text-xs font-bold text-slate-600">ตอบถูก / ผิด</div>
+                    </div>
+                    <div class="bg-white border-2 border-detective-navy rounded-xl p-2">
+                        <div class="text-lg sm:text-xl font-black text-purple-700">${badgeCount}/4</div>
+                        <div class="text-[10px] sm:text-xs font-bold text-slate-600">เหรียญตรา</div>
+                    </div>
+                </div>
+
+                <!-- สิ่งที่ควรทบทวนเพิ่มเติม -->
+                <div class="bg-amber-50 border border-amber-400 rounded-xl px-3 py-1.5 text-xs">
+                    <strong class="text-detective-brown">📌 คำแนะนำสิ่งที่ควรทบทวนเพิ่มเติม:</strong> <span class="text-detective-navy">${reviewText}</span>
+                </div>
+
+                <!-- Mind Map สรุปเรื่องคำกริยาช่วย -->
+                <div class="bg-white border-2 border-detective-brown rounded-2xl p-2.5 my-1.5">
+                    <div class="text-center font-extrabold text-xs sm:text-sm text-detective-navy mb-2">
+                        🧠 แผนผังความคิด (Mind Map): คำกริยานุเคราะห์ (คำกริยาช่วย)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="bg-sky-100 border border-sky-400 rounded-xl p-2">
+                            <div class="font-extrabold text-sky-900">1. บอกเวลา/ลักษณะ</div>
+                            <p class="text-sky-950 mt-0.5">จะ, กำลัง, ได้(แล้ว), เคย</p>
+                        </div>
+                        <div class="bg-emerald-100 border border-emerald-400 rounded-xl p-2">
+                            <div class="font-extrabold text-emerald-900">2. ความสามารถ/คาดคะเน</div>
+                            <p class="text-emerald-950 mt-0.5">ได้(ทำเป็น), อาจ, คง</p>
+                        </div>
+                        <div class="bg-amber-100 border border-amber-400 rounded-xl p-2">
+                            <div class="font-extrabold text-amber-900">3. ความจำเป็น/ควรทำ</div>
+                            <p class="text-amber-950 mt-0.5">ต้อง, ควร, ย่อม</p>
+                        </div>
+                        <div class="bg-purple-100 border border-purple-400 rounded-xl p-2">
+                            <div class="font-extrabold text-purple-900">4. ความต้องการ</div>
+                            <p class="text-purple-950 mt-0.5">อยาก (เช่น อยากเรียน)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ปุ่มดำเนินการต่อ -->
+                <div class="flex flex-wrap justify-center gap-2 pt-1">
+                    <button onclick="navigateTo('academy')" class="game-btn bg-white border-2 border-detective-brown text-detective-navy font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                        📚 ทบทวนบทเรียน
+                    </button>
+                    <button onclick="openWorksheetModal()" class="game-btn bg-detective-teal text-white font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                        🖨️ พิมพ์ใบงานแบบฝึกหัด (PDF)
+                    </button>
+                    <button onclick="navigateTo('cases')" class="game-btn game-btn-gold text-detective-navy font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                        🚀 เริ่มทำภารกิจต่อ
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // =========================================================================
+    // 8. ระบบใบงานแบบฝึกหัดที่ Save เป็น PDF ได้ (เฉพาะตัวอักษรและช่องสำหรับตอบเท่านั้น)
+    // =========================================================================
+    function openWorksheetModal() {
+        SoundEngine.click();
+        showModal('ใบงานแบบฝึกหัดวิชาภาษาไทย (Save PDF)', `
+            <p class="text-xs sm:text-sm text-detective-navy mb-3">
+                ใบงานนี้จัดรูปแบบเป็น <b>ขาว-ดำ สะอาดตา มีเฉพาะตัวอักษรและช่องสำหรับเติมคำตอบเท่านั้น</b> เหมาะสำหรับพิมพ์แจกนักเรียนหรือบันทึกเป็นไฟล์ PDF
+            </p>
+            <div class="bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-700 mb-4">
+                <div class="font-bold text-center text-sm text-black mb-1">ใบงานวิชาภาษาไทย เรื่อง คำกริยานุเคราะห์ (คำกริยาช่วย) ชั้น ป.3–4</div>
+                <div class="text-center">• ตอนที่ 1: เติมคำกริยาช่วยลงในช่องว่างให้ได้ใจความสมบูรณ์ (จำนวน 12 ข้อ)</div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="game-btn bg-slate-200 text-slate-800 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm">ปิดหน้าต่าง</button>
+                <button onclick="triggerPrintWorksheet()" class="game-btn game-btn-gold text-detective-navy font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm">
+                    🖨️ พิมพ์ / บันทึกเป็น PDF ทันที
+                </button>
+            </div>
+        `);
+    }
+
+    function triggerPrintWorksheet() {
+        SoundEngine.click();
+        const printArea = document.getElementById('print-worksheet-area');
+        // สร้างเนื้อหาใบงานที่มีเฉพาะตอนที่ 1 จำนวน 12 ข้อ (เฉพาะตัวอักษรและช่องสำหรับตอบเท่านั้น)
+        printArea.innerHTML = `
+            <div style="font-family: 'Sarabun', sans-serif; color: #000; padding: 8px;">
+                <div style="text-align: center; font-weight: bold; font-size: 18pt; margin-bottom: 4px;">
+                    ใบงานวิชาภาษาไทย เรื่อง คำกริยานุเคราะห์ (คำกริยาช่วย)
+                </div>
+                <div style="text-align: center; font-size: 13pt; margin-bottom: 14px;">
+                    ระดับชั้นประถมศึกษาปีที่ 3–4
+                </div>
+                <div style="margin-bottom: 18px; font-size: 13pt;">
+                    ชื่อ – นามสกุล .................................................................................... ชั้น .................. เลขที่ ............
+                </div>
+
+                <div style="font-weight: bold; font-size: 14pt; margin-bottom: 8px;">
+                    ตอนที่ 1: จงเลือกคำกริยาช่วยที่กำหนดให้เติมลงในช่องว่างให้ได้ใจความสมบูรณ์ (12 คะแนน)
+                </div>
+                <div style="margin-bottom: 14px; font-size: 13pt;">
+                    คำที่กำหนดให้: &nbsp; [ &nbsp; กำลัง &nbsp; / &nbsp; จะ &nbsp; / &nbsp; ต้อง &nbsp; / &nbsp; ควร &nbsp; / &nbsp; อยาก &nbsp; / &nbsp; เคย &nbsp; / &nbsp; อาจ &nbsp; / &nbsp; คง &nbsp; / &nbsp; ได้ &nbsp; / &nbsp; ย่อม &nbsp; ]
+                </div>
+                <div style="margin-left: 14px; font-size: 13.5pt; line-height: 2.15;">
+                    <div>1. ขณะนี้คุณครู ........................................ สอนวิชาภาษาไทยอยู่หน้าชั้นเรียน</div>
+                    <div>2. นักเรียนทุกคน ........................................ ตั้งใจเรียนและทำการบ้านส่งคุณครู</div>
+                    <div>3. พรุ่งนี้เช้าฉัน ........................................ ตื่นแต่เช้าเพื่อไปใส่บาตรกับคุณแม่</div>
+                    <div>4. พวกเรา ........................................ ช่วยกันรักษาความสะอาดของห้องเรียน</div>
+                    <div>5. วันหยุดสุดสัปดาห์นี้ฉัน ........................................ ไปเที่ยวสวนสัตว์กับครอบครัว</div>
+                    <div>6. คุณตาของฉัน ........................................ เป็นนักกีฬาวิ่งทีมชาติเมื่อสมัยหนุ่ม ๆ</div>
+                    <div>7. ท้องฟ้ามืดครึ้มและมีลมแรง เย็นนี้ฝน ........................................ ตกหนัก</div>
+                    <div>8. พี่ชายของฉันฝึกซ้อมทุกวันจนว่ายน้ำ ........................................ อย่างคล่องแคล่ว</div>
+                    <div>9. ผู้ขับขี่รถจักรยานยนต์ ........................................ สวมหมวกนิรภัยทุกครั้งเพื่อความปลอดภัย</div>
+                    <div>10. สัตว์ป่าทุกชนิด ........................................ รักอิสระตามธรรมชาติ</div>
+                    <div>11. แสงไฟในบ้านดับสนิท ทุกคนในบ้าน ........................................ นอนหลับกันหมดแล้ว</div>
+                    <div>12. เด็ก ๆ ........................................ ดื่มนมและรับประทานผักผลไม้ที่มีประโยชน์ทุกวัน</div>
+                </div>
+            </div>
+        `;
+        closeModal();
+        setTimeout(() => {
+            window.print();
+        }, 200);
+    }
+
+    // =========================================================================
+    // 9. เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+    // =========================================================================
+    window.onload = function () {
+        updateHeaderStats();
+        setCompanion(AppState.activeCompanion || 'master', 'normal');
+        navigateTo('hq');
+    };
+    </script>
+</body>
+</html>
